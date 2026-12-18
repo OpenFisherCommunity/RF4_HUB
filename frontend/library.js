@@ -148,14 +148,16 @@ function serverPage() {
           : button(tr('准备游戏文件'), 'lib', 'base')),
       p.kind === 'server' ? 'camp' : 'beacon'
     )
-  const other = available.filter(r => r !== recommended)
+  const previews = available.filter(r => previewServer(r.tag))
+  const other = available.filter(r => r !== recommended && !previewServer(r.tag))
   return freeSections('servers', {
     header: banner(
       tr('本地服务'),
       tr('单机游玩也需要它来运行游戏世界和保存进度。普通游玩选纯净版即可。'),
       'beacon',
       button(tr('导入社区完整 ZIP'), 'importServer', '', 'folder') +
-        button(tr('检查更新'), 'refresh', '', 'refresh')
+        button(tr('检查更新'), 'refresh', '', 'refresh') +
+        button(tr('检查预览版'), 'refreshPreview', '', 'refresh')
     ),
     versions: bar(tr('已安装与推荐'), link(tr('发布说明'), 'ss')) +
     (!game
@@ -166,6 +168,8 @@ function serverPage() {
     (game && !recommended && !servers(game.version).length
       ? note(tr('暂未找到匹配版本，请检查更新或导入完整 ZIP。'), 'warning')
       : '') +
+    (previews.length ? detailBox(tr('预览版') + ' · ' + previews.length,
+      note(tr('仅供测试，请另建存档。预览版不支持跨版本迁移。'), 'warning') + previews.map(offer).join('')) : '') +
     (other.length ? detailBox(tr('其他可下载版本 · ') + other.length, other.map(offer).join('')) : '') +
     hint(
       (db.checkedAt ? tr('上次检查：') + time(db.checkedAt) + '。' : '') +
@@ -969,6 +973,7 @@ Object.assign(actions, {
       run('clear')
     ),
   refresh: () => run('refresh'),
+  refreshPreview: () => run('refresh', { preview: true }),
   downloadAsk: (tag, after, back) => run('inspectServer', { tag }, source => {
     const r = db.releases.find(x => x.tag === tag)
     const done = typeof after === 'function' ? after : () => library('servers')

@@ -113,7 +113,7 @@ actions.pickLatest=side=>{
 function suggest(game = preferredBase()) {
   return {
     baseId: game?.id || '',
-    serverId: game ? serverChoices(game.version)[0]?.id || '' : '',
+    serverId: game ? serverChoices(game.version).find(p => !previewServer(p.version))?.id || '' : '',
     frameworkId: '',
     mods: [],
     strict: false,
@@ -126,7 +126,7 @@ function compose(values = {}) {
   const game = base(requested.baseId)
   const ready = game?.healthy && (standalone(game) || values.restore || values.id || values.plan)
   const matching = ready ? serverChoices(game.version) : []
-  if (!ready || !matching.length) {
+  if (!ready || !matching.length || !requested.serverId) {
     const rel = ready && matchingRelease(game.version)
     const resume = installed => {
       if (installed.gameVersion !== game.version) {

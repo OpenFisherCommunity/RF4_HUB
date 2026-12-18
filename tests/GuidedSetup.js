@@ -146,6 +146,15 @@
     dlg.close()
     db.community = []
     db.packages = []
+    const previewTag = 'preview-20261218T103000Z-abcdef0'
+    db.releases = [{ gameVersion: version, tag: previewTag, bytes: 100 }]
+    db.packages = [{ gameVersion: version, kind: 'server', id: 'testpreview', version: previewTag }]
+    expect(!matchingRelease(version) && !suggest(game).serverId, 'Preview-only catalog never defaults to a test build')
+    db.releases.push({ gameVersion: version, tag: model.ofcm.stock, bytes: 100 })
+    expect(matchingRelease(version).tag === model.ofcm.stock && suggest(game).serverId === '@stock:' + model.ofcm.stock,
+      'Stable offer beats an installed preview')
+    expect(serverPage().includes('refreshPreview') && serverPage().includes('fromServer'), 'Preview is available by explicit action')
+    db.packages = []
     db.releases = [{ gameVersion: version, tag: model.ofcm.stock, bytes: 100 }]
     actions.new()
     $('envName').value = 'Deferred'

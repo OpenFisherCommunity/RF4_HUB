@@ -108,6 +108,8 @@ const translations = {
   "缺少 OFCM 独立场景工具。": {"en":"Missing OFCM scene tool.","fr":"Outil de scène OFCM manquant.","ru":"Нет инструмента сцен OFCM.","native":true},
   "更多源码版本": {"en":"More commits","fr":"Autres révisions","ru":"Ещё ревизии"},
   "已下架": {"en":"Archived","fr":"Retirée","ru":"Снята с публикации"},
+  "检查预览版": {"en":"Check for previews","fr":"Rechercher des préversions","ru":"Проверить предварительные версии"},
+  "仅供测试，请另建存档。预览版不支持跨版本迁移。": {"en":"For testing only. Use a separate save. Cross-version migration is unavailable for previews.","fr":"Pour les tests uniquement. Utilisez une sauvegarde distincte. La migration entre versions est indisponible pour les préversions.","ru":"Только для тестирования. Создайте отдельное сохранение. Перенос между версиями для предварительных сборок недоступен."},
   "预览版": {"en":"Preview","fr":"Préversion","ru":"Предварительная"},
   "正式版": {"en":"Stable","fr":"Stable","ru":"Стабильная"},
   "源码": {"en":"Source","fr":"Sources","ru":"Исходники"},

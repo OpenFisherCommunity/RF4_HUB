@@ -129,7 +129,7 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
             case "optimize":
                 return vault.Optimize(id, work);
             case "refresh":
-                return await vault.Releases(work);
+                return await vault.Releases(work, Flag("preview"));
             case "modAssets":
                 return await vault.FindModAssets(id, work);
             case "acquireMod":

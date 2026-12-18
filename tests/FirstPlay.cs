@@ -49,6 +49,12 @@ internal sealed partial class Offline
             Fails(() => Call("firstPlay", new { token = issued.Token }), "missing login blocks first play before creation");
         var service = v.State.Package(setup.ServerId);
         v.State.Packages.Remove(service);
+        var preview = service with { Version = "preview-20261218T103000Z-abcdef0" };
+        v.State.Packages.Add(preview);
+        v.State.Releases.Insert(0, v.State.Releases[0] with { Tag = preview.Version, GameVersion = game.Version });
+        Expect(Review().Server?.Tag != preview.Version, "first play skips installed and catalog previews");
+        v.State.Packages.Remove(preview);
+        v.State.Releases.RemoveAt(0);
         var missing = Review();
         Expect(missing.Server is { Local:false }, "no silent fallback to enhanced or other services");
         Fails(() => Create(missing), "no first-play download without consent");

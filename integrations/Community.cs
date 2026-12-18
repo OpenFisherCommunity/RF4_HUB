@@ -15,24 +15,37 @@ public sealed partial class Vault
         http.DefaultRequestHeaders.UserAgent.ParseAdd("RF4-Hub/0.1");
         return http;
     }
-    public async Task<List<ServerRelease>> Releases(Work work)
+    internal HttpClient ServerFeed { get; init; } = Http;
+
+    internal static bool PreviewTag(string tag) => tag.StartsWith("preview-", StringComparison.Ordinal);
+
+    private static bool ValidServerTag(string tag, bool preview)
+    {
+        if (!preview)
+            return Regex.IsMatch(tag, @"\Av[0-9]+\.[0-9]+\.[0-9]+\z") && Version.TryParse(tag[1..], out _);
+        return Regex.IsMatch(tag, @"\Apreview-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{7}\z") &&
+            DateTime.TryParseExact(tag[8..24], "yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out _);
+    }
+
+    public async Task<List<ServerRelease>> Releases(Work work, bool preview = false)
     {
         work.RequireInternet();
         work.Report("检查社区发布版本");
         using var token = CancellationTokenSource.CreateLinkedTokenSource(work.Token);
         token.CancelAfter(TimeSpan.FromSeconds(30));
-        var bytes = await Http.GetByteArrayAsync(Api + "/releases?per_page=35", token.Token);
+        var bytes = await ServerFeed.GetByteArrayAsync(Api + "/releases?per_page=100", token.Token);
         Require(bytes.Length < 6 << 20, "发布记录超过上限。");
         using var doc = JsonDocument.Parse(bytes);
         var known = State.Releases.ToList();
         foreach (var release in doc.RootElement.EnumerateArray())
         {
-            if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean())
+            if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean() != preview)
                 continue;
             string tag = release.GetProperty("tag_name").GetString() ?? "";
-            if (!Regex.IsMatch(tag, @"^v\d+\.\d+\.\d+$"))
+            if (!ValidServerTag(tag, preview))
                 continue;
-            var version = Regex.Match(release.GetProperty("body").GetString() ?? "", @"客户端版本[^\d\r\n]{0,15}(4\.\d+\.\d{4,6})").Groups[1].Value;
+            var version = Regex.Match(release.GetProperty("body").GetString() ?? "", @"客户端版本[^\d\r\n]{0,15}(4\.\d+\.\d{4,6})(?!\d)").Groups[1].Value;
             foreach (var file in release.GetProperty("assets").EnumerateArray())
             {
                 var name = file.GetProperty("name").GetString();
@@ -49,6 +62,7 @@ public sealed partial class Vault
                     continue;
                 if (old != null)
                 {
+                    Require(old.Bytes == size, "服务版本已变化，请重新检查。");
                     version = old.GameVersion;
                     known.Remove(old);
                 }
@@ -58,9 +72,10 @@ public sealed partial class Vault
             }
         }
         State.Releases.Clear();
-        State.Releases.AddRange(known.OrderByDescending(x => Version.Parse(x.Tag[1..])));
+        State.Releases.AddRange(known.OrderByDescending(x => Version.TryParse(x.Tag[1..], out var v) ? v : null)
+            .ThenByDescending(x => x.Tag, StringComparer.Ordinal));
         State.CheckedAt = Now();
-        Commit("检查服务端更新", $"已收录 {known.Count} 个正式版本");
+        Commit("检查服务端更新", preview ? "预览版" : "正式版");
         return State.Releases;
     }
     public async Task<List<CommunityMod>> RefreshCommunity(Work work)
@@ -101,7 +116,7 @@ public sealed partial class Vault
         Disk.NoLinks(part);
         Disk.NoLinks(final);
         if (File.Exists(final) && Disk.Sha(final) == release.Sha256)
-            return ImportServer(final, work);
+            return ImportServer(final, work, release);
         var urls = new List<string>();
         if (release.AssetId > 0)
             urls.Add(Api + "/releases/assets/" + release.AssetId);
@@ -112,7 +127,7 @@ public sealed partial class Vault
             work.Report(i == 0 ? "连接社区发布页" : "重新连接下载", 0, release.Bytes, tag);
             try
             {
-                await Fetch(urls[i % urls.Count], part, release, work);
+                await Fetch(urls[i % urls.Count], part, release, work, client:ServerFeed);
                 Require(new FileInfo(part).Length == release.Bytes, "下载未完成，请重试。");
                 if (Disk.Transfer(part, null, release.Name, work, "核对发布摘要").Sha256 != release.Sha256)
                 {
@@ -120,7 +135,7 @@ public sealed partial class Vault
                     throw new HubError("服务端 SHA-256 不匹配，已丢弃未通过校验的下载。");
                 }
                 File.Move(part, final, true);
-                return ImportServer(final, work);
+                return ImportServer(final, work, release);
             }
             catch (Exception e) when ((e is IOException or HttpRequestException or TaskCanceledException) &&
                 !work.Token.IsCancellationRequested && i < 2)

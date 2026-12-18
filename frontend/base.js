@@ -54,9 +54,11 @@ function clientComponent(version) {
   return findPack('framework', version).filter(p => supportedOfcmApis().includes(p.version))
     .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric:true }))[0]?.id || '@client'
 }
+const previewServer = tag => tag?.startsWith('preview-')
 const servers = version =>
   [...findPack('server', version), ...findPack('enhanced', version)].sort(
     (a, b) =>
+      Number(previewServer(a.version)) - Number(previewServer(b.version)) ||
       Number(a.kind === 'enhanced') - Number(b.kind === 'enhanced') ||
       b.version.localeCompare(a.version, 'en', { numeric: true })
   )
@@ -68,7 +70,7 @@ const serverTitle = p => (p.kind === 'server' ? tr('纯净版 ') : tr('MOD 增�
 const serverHint = r => model.serverSources?.find(p => p.tag === r?.tag)
 const orderedReleases = version => db.releases.filter(r => r.gameVersion === version)
   .sort((a,b) => Number(serverHint(b)?.kind === 'candidate') - Number(serverHint(a)?.kind === 'candidate'))
-const matchingRelease = version => orderedReleases(version)[0]
+const matchingRelease = version => orderedReleases(version).find(r => !previewServer(r.tag))
 const canPlayLocal = w => standalone(base(w.setup.baseId))
 const latest = () => {
   // Pins order the list. They must not hijack a deliberate selection or hide a fault.
@@ -322,7 +324,7 @@ const tasks = labels({
   verifyBase: '校验游戏文件',
   changeStorage: '更改存放方式',
   optimize: '优化资源复用',
-  refresh: '获取正式版本',
+  refresh: '检查服务端更新',
   community: '更新社区名录',
   modAssets: '查找发布包',
   acquireMod: '下载并校验 MOD',

@@ -45,14 +45,14 @@ public sealed partial class Vault
             }
         }
         var version = game?.Version ?? scan!.Version;
-        var installed = State.Packages.Where(x => x.Kind == "server" && x.GameVersion == version)
+        var installed = State.Packages.Where(x => x.Kind == "server" && x.GameVersion == version && !PreviewTag(x.Version))
             .OrderByDescending(p => System.Version.TryParse(p.Version.TrimStart('v'), out var v) ? v : null).FirstOrDefault();
         ServerSource? server = null;
         if (installed != null)
             server = new(installed.Version, "installed", installed.Digest, installed.Bytes, PackageId:installed.Id);
         else
         {
-            foreach (var release in State.Releases.Where(x => x.GameVersion == version))
+            foreach (var release in State.Releases.Where(x => x.GameVersion == version && !PreviewTag(x.Tag)))
             {
                 var candidate = CheckServer(release, work);
                 server ??= candidate;
