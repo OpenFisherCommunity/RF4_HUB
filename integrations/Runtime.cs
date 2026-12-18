@@ -100,7 +100,8 @@ public sealed partial class Vault
         if (hostLan)
         {
             Require(!current.Busy, "请先关闭当前环境，再开启局域网联机。");
-            Require(State.Package(w.Setup.ServerId).Kind == "server" && !w.Setup.HasClient,
+            Require(State.Package(w.Setup.ServerId).Kind == "server" && !w.Setup.HasClient &&
+                !w.Setup.Mods.Any(m => m.Enabled) && !HasModDrift(w),
                 "请使用纯净环境进行局域网联机，增强组件仅供本机使用。");
         }
         if (current.WorldId == id && current.Panel != null && !current.Ready)

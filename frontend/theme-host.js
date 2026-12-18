@@ -408,6 +408,7 @@ const ThemeHost=(()=>{
     } else item('主题与外观','prefs',()=>go('prefs','','appearance'))
     item('Hub 更新','refresh',()=>design.api===4 ? nativePage('help') : go('prefs','','help'))
     if(!offline()) {
+      item('开启局域网','server',()=>actions.confirmHost())
       item('加入朋友','server',()=>actions.joinLan())
       item('打开已有资料库','library',()=>actions.switchRoot('existing').catch(errorBox))
     }

@@ -39,7 +39,7 @@
     } finally { hubRelease = null }
     go('home', '')
     expect(main.querySelector('.hero .hot').dataset.action === 'scan', 'Legacy records need a rescan')
-    expect(main.querySelector('.hero [data-action=joinLan]') &&
+    expect(main.querySelector('.hero [data-action=confirmHost]') && main.querySelector('.hero [data-action=joinLan]') &&
       main.querySelector('.hero [data-action=switchRoot][data-value=existing]'), 'Guest and old library on empty home')
     const scan = {
       version,
@@ -236,7 +236,34 @@
     db.worlds = [{ ...ok, id: '1', pinned: true, problem: 'Files changed' }, ok]
     draw()
     expect(main.querySelector('.hero .hot').dataset.value === ok.id, 'Prefer playable to broken pinned world')
-    expect(main.querySelector('[data-action=joinLan]'), 'Guest shortcut after setup')
+    expect(main.querySelector('.hero [data-action=confirmHost]') && main.querySelector('.hero [data-action=joinLan]') && main.querySelector('.hero [data-action=confirmHost]'),
+      'Home provides both LAN actions after setup')
+    const extra = { ...ok, id:'3', name:'Second', lastRun:'2026-05-01' }
+    model.controls[3] = { status:'idle', primary:'start' }
+    db.worlds.push(extra)
+    actions.confirmHost(ok.id)
+    expect($('lanGame').value === ok.id && $('lanGame').options.length === 2 &&
+      !dlg.querySelector('[data-action=prepareLan]'), 'Prefer current playable save and exclude broken worlds')
+    $('lanGame').value = extra.id
+    $('lanGame').onchange()
+    expect(dlg.querySelector('[data-action=hostLan]').dataset.value === extra.id, 'Share only the selected save')
+    dlg.close()
+    extra.setup = { ...setup, serverId:'enhanced' }
+    actions.confirmHost(extra.id)
+    expect($('lanGame').value === ok.id && $('lanGame').options.length === 1, 'Enhanced selection reuses another vanilla save')
+    dlg.close()
+    ok.archived = true
+    actions.confirmHost(extra.id)
+    expect(dlg.querySelector('[data-action=prepareLan]') && !dlg.querySelector('[data-action=hostLan]') &&
+      extra.setup.serverId === 'enhanced' && db.worlds.length === 3, 'Offer separate save without modifying enhanced or archived games')
+    dlg.close()
+    ok.archived = false
+    live.busy = true
+    actions.confirmHost(ok.id)
+    expect(!dlg.querySelector('[data-action=hostLan]') && !dlg.querySelector('[data-action=prepareLan]'), 'Busy host cannot switch or create')
+    dlg.close()
+    live.busy = false
+    db.worlds.pop()
     db.community = [{id:'sample',name:'Sample',version:'1',repo:'https://github.com/example/mod',
       sides:['client'],apiVersion:model.ofcm.api,author:'Example',description:'Example'}]
     showListing('sample')

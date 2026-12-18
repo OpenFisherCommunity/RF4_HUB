@@ -207,8 +207,7 @@ pages.prefs = () => {
       location: bar(tr('资料位置')) + locationPanel(),
       backups: bar(tr('备份提醒')) + group(backupPreference() + button(tr('查看存储空间'), 'lib', 'space', '', 'disk'))
     })
-  const w = world(ui.id) || homeWorld()
-  const host = w && !w.archived && !live.busy && !needsModReview(w) && pkg(w.setup.serverId)?.kind === 'server' && !w.setup.frameworkId
+  const w = lanGames(ui.id || homeWorld()?.id)[0]
   return nav + freeSections('help', {
     project: bar(tr('新手与联机指引'), link(tr('打开完整指引'), 'compatibility')) +
     panel(tr('单机游玩'), tr('选择游戏目录，安装匹配的服务包，创建环境后点击「启动游戏」。'),
@@ -217,7 +216,7 @@ pages.prefs = () => {
       hot(tr('加入朋友'), 'joinLan', '', 'play'), 'beacon') +
     panel(tr('作为房主'), tr('先选择纯净环境。开服后在管理后台创建玩家账号，管理员账号不能进入游戏。') +
       (w ? ' · ' + esc(w.name) : ''),
-      host ? button(tr('开启局域网服务'), 'confirmHost', w.id, '', 'server') : plain(tr('返回首页'), 'nav', 'home', 'home'), 'boat') +
+      w ? button(tr('开启局域网服务'), 'confirmHost', w.id, '', 'server') : plain(tr('返回首页'), 'nav', 'home', 'home'), 'boat') +
     updatePanel() +
     bar(tr('社区项目'), plain(tr('使用帮助'), 'welcome', '', 'info')) +
     panel(

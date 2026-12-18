@@ -476,9 +476,35 @@ function errorBox(error) {
   if (wait.open) wait.close()
   popup(tr('需要处理'), note(esc(nativeText(error.message)), 'warning'), button(tr('知道了'), 'close'))
 }
+function lanGames(preferred = homeWorld()?.id) {
+  if (live.busy) return []
+  return db.worlds.filter(w => !w.archived && !w.problem && usableBase(base(w.setup.baseId)) &&
+    controlsFor(w)?.status === 'idle' && !needsModReview(w) && !w.setup.frameworkId &&
+    pkg(w.setup.serverId)?.kind === 'server' && !w.setup.mods.some(m => m.enabled))
+    .sort((a,b) => Number(b.id === preferred) - Number(a.id === preferred) ||
+      (b.lastRun || '').localeCompare(a.lastRun || '') || b.created.localeCompare(a.created))
+}
+
+function confirmLan(preferred) {
+  if (live.busy) return popup(tr('作为房主'), hint(tr('请先关闭当前环境、游戏或登录窗口。')), cancel())
+  const games = lanGames(preferred || homeWorld()?.id)
+  if (!games.length) return popup(tr('作为房主'),
+    hint(tr('没有可开房的纯净档。可以另建纯净档，现有存档和 MOD 会保留。')) +
+    hint(tr('建好后回到首页，再确认开启局域网。')),
+    cancel() + hot(tr('准备纯净版'), 'prepareLan', '', 'plus'))
+  const selected = games[0]
+  popup(tr('作为房主'),
+    select('lanGame', tr('本次共享的存档'), games.map(w => [w.id, w.name + ' · ' + pkg(w.setup.serverId).version]), selected.id) +
+    hint(tr('仅在可信局域网使用。本次将监听所有 IPv4 网卡的 443 和 9341 端口，停用默认玩家密码和自助注册。关闭环境即可停止共享。')) +
+    hint(tr('请在管理后台为每位玩家单独建号。')),
+    cancel() + hot(tr('开启局域网服务'), 'hostLan', selected.id, 'server'))
+  $('lanGame').onchange = () => { dlg.querySelector('[data-action=hostLan]').dataset.value = $('lanGame').value }
+}
+
 Object.assign(actions, {
   guide: id => go('prefs', id || homeWorld()?.id || '', 'help'),
-  joinLan: () => popup(tr('加入朋友'),
+  joinLan: () => live.busy ? popup(tr('加入朋友'), hint(tr('请先关闭当前环境、游戏或登录窗口。')), cancel()) : popup(tr('加入朋友'),
+    hint(tr('无需创建环境或开服。粘贴邀请，选择 rf4_x64.exe，再用玩家账号登录。')) +
     hint(tr('只接受可信房主的邀请。留空可在登录窗口手动输入地址。')) +
     input('lanInvite', tr('局域网邀请'), '', '192.168.1.20:443|…'),
     cancel() + hot(tr('打开登录窗口'), 'openGuest', '', 'play')),
@@ -495,12 +521,21 @@ Object.assign(actions, {
     await post('copyFeedback', { feedback: value })
     toast(tr('已复制局域网邀请'))
   },
-  confirmHost: id => popup(tr('作为房主'), hint(tr('仅在可信局域网使用。本次将监听所有 IPv4 网卡的 443 和 9341 端口，停用默认玩家密码和自助注册。关闭环境即可停止共享。')),
-    cancel() + hot(tr('开启局域网服务'), 'hostLan', id, 'server')),
-  hostLan: id => run('hostLan', { id }, () => {
-    go('home', id)
-    return actions.invitations(id)
-  }),
+  confirmHost: confirmLan,
+  prepareLan: () => {
+    if (live.busy || lanGames().length) return confirmLan()
+    const game = preferredBase()
+    if (!game) return actions.scan()
+    const stock = serverChoices(game.version).find(p => p.kind === 'server' && !previewServer(p.version))
+    return compose({ setup: { ...suggest(game), serverId: stock?.id || '' } })
+  },
+  hostLan: id => {
+    if ($('lanGame')?.value !== id || !lanGames().some(w => w.id === id)) return confirmLan()
+    return run('hostLan', { id }, () => {
+      go('home', id)
+      return actions.invitations(id)
+    })
+  },
   close: () => dlg.close(),
   nav: p => {
     ui.tab = 'overview'
