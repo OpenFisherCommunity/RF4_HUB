@@ -154,6 +154,7 @@ public sealed partial class Vault
         Close(Combine(bin, "join.exe"), "旧版登录器");
         Require(!Processes().Any(p => p.Path != null && Disk.Inside(root, p.Path) &&
             p.Name is "rf4_x64" or "join" or "seed"), "游戏或初始化程序仍在运行，请稍后再试。");
+        Close(UnifiedEntry.SupervisorPath(root), "控制中心和本地服务", true);
         Close(Combine(bin, "launcher.exe"), "控制中心和本地服务", true);
         for (int i = 0; i < 40 && Runtime().WorldId == id; i++)
             Thread.Sleep(250);

@@ -129,6 +129,13 @@ func resolveHostIP(host string) (net.IP, error) {
 	if host == "" {
 		return nil, fmt.Errorf("服务器地址为空")
 	}
+	if os.Getenv("RF4_HUB_LOCAL_ONLY") == "1" {
+		ip := net.ParseIP(host)
+		if ip == nil || !(ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast()) {
+			return nil, fmt.Errorf("仅使用本地资源时，请填写本机或局域网 IP 地址")
+		}
+		return ip, nil
+	}
 	if ip := net.ParseIP(host); ip != nil {
 		return ip, nil
 	}

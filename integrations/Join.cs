@@ -49,6 +49,7 @@ public sealed partial class Vault
         start.ArgumentList.Add(w.Setup.Region);
         LocalEnvironment(start, w);
         UnifiedEntry.Apply(start, w, root);
+        if (State.Preferences.LocalResourcesOnly) start.Environment["RF4_HUB_LOCAL_ONLY"] = "1";
         return start;
     }
     private static void LocalEnvironment(ProcessStartInfo start, World w)

@@ -488,7 +488,9 @@ func collectDiagnose(opts diagOptions) diagnoseSummary {
 			add("warn", "hosts 映射不正确: %s（启动器点启动时会自动提权修正）", strings.Join(notes, "；"))
 		}
 		dnsGot := ""
-		if ips, err := net.LookupIP(rf4HostRU); err != nil {
+		if os.Getenv("RF4_HUB_LOCAL_ONLY") == "1" {
+			add("info", "本地资源模式仅检查 Hosts 文件，跳过 DNS 查询")
+		} else if ips, err := net.LookupIP(rf4HostRU); err != nil {
 			add("warn", "系统解析 %s 失败: %v", rf4HostRU, err)
 		} else if len(ips) > 0 {
 			dnsGot = ips[0].String()

@@ -60,6 +60,7 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
 
     public async Task<object?> Execute(string action, JsonElement a, Work work)
     {
+        if (vault.State.Preferences.LocalResourcesOnly) work = work.RestrictResources();
         string Text(string key, string def = "") => a.TryGetProperty(key, out var x) ? x.GetString() ?? def : def;
         bool Flag(string key) => a.TryGetProperty(key, out var x) && x.GetBoolean();
         T Read<T>(string key) => a.GetProperty(key).Deserialize<T>(Disk.Json) ?? throw new HubError("请求信息不完整。");

@@ -109,6 +109,7 @@ func main() {
 	binDirFlag := flag.String("bin-dir", "", "服务端可执行文件目录（留空则使用 launcher 同目录）")
 	noAutostart := flag.Bool("no-autostart", false, "启动时不自动拉起服务端进程（由外部管理器托管时使用）")
 	noBrowser := flag.Bool("no-browser", false, "启动时不自动打开浏览器面板")
+	hubManaged := flag.Bool("hub-managed", false, "由 RF4 Hub 管理，关闭独立更新检查")
 	flag.Parse()
 
 	if workDir := resolveWorkDir(*configPath); workDir != "" {
@@ -132,7 +133,7 @@ func main() {
 		cfg: cfg, cfgPath: *configPath, log: panelLogger{f: launcherLog},
 		ctx: appCtx, cancel: appCancel,
 		externalManaged: *noAutostart,
-		hubManaged:      os.Getenv("RF4_HUB_MANAGED") == "1",
+		hubManaged:      *hubManaged || os.Getenv("RF4_HUB_MANAGED") == "1",
 		trayColor:       3, trayTip: "RF4 本地服务控制中心",
 		updates: updatecheck.New(updatecheck.DefaultSources, updateStateFile),
 	}

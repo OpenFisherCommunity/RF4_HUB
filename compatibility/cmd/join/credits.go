@@ -332,6 +332,13 @@ func fetchDynamicCredits(ctx context.Context, client *http.Client, cacheDir stri
 	}
 	cached := loadCachedCredits(cacheDir)
 	base, _ := mergeCredits(builtin, cached)
+	if os.Getenv("RF4_HUB_MANAGED") == "1" {
+		source := creditsSourceBuiltin
+		if len(cached) > 0 {
+			source = creditsSourceCache
+		}
+		return creditsLoadResult{Entries: base, Source: source}
+	}
 
 	apiURLs := defaultCreditsRepoAPIs
 	mirrorURLs := defaultCreditsMirrorURLs
@@ -543,6 +550,9 @@ func loadOrFetchAvatarPNG(ctx context.Context, client *http.Client, cacheDir str
 	}
 	if client == nil {
 		client = newCreditsHTTPClient()
+	}
+	if os.Getenv("RF4_HUB_MANAGED") == "1" {
+		return nil, os.ErrNotExist
 	}
 	var lastErr error
 	for _, u := range entry.avatarDownloadURLs() {

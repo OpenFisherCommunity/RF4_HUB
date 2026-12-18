@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/OpenFisherCommunity/RF4_HUB/compatibility/internal/buildinfo"
 	"github.com/OpenFisherCommunity/RF4_HUB/compatibility/internal/launchercfg"
@@ -157,3 +158,26 @@ type testLauncherLogger struct{}
 func (testLauncherLogger) Info(string)  {}
 func (testLauncherLogger) Warn(string)  {}
 func (testLauncherLogger) Error(string) {}
+
+func TestHubManagedNeverSchedulesOrFetchesUpdates(t *testing.T) {
+	old := buildinfo.BuildTs
+	buildinfo.BuildTs = "20261218090000"
+	t.Cleanup(func() { buildinfo.BuildTs = old })
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("managed launcher attempted an update request")
+	}))
+	defer server.Close()
+	a := &app{hubManaged: true, ctx: context.Background(), log: testLauncherLogger{},
+		updates: updatecheck.New([]string{server.URL}, filepath.Join(t.TempDir(), "state.json"))}
+	done := make(chan struct{})
+	go func() { a.runUpdateChecks(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("managed launch scheduled the initial delay or periodic timer")
+	}
+	a.checkUpdates()
+	if a.updateHealthSnapshot().CheckedAt != "" {
+		t.Fatal("unexpected update check")
+	}
+}

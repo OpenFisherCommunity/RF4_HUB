@@ -25,6 +25,40 @@ internal static class UnifiedEntry
         start.Environment["RF4_GATEWAY_PLAYER_REGISTER"] = "false";
     }
 
+    internal static string LauncherPath => Combine(AppContext.BaseDirectory, "compatibility", "bin", "launcher.exe");
+    internal static string SupervisorPath(string root) => Combine(root, "hub-runtime", "launcher.exe");
+
+    // Keep ownership by world path (including after a Hub restart), without replacing
+    // the service archive's indexed launcher or executing an old automatic updater.
+    internal static ProcessStartInfo Supervisor(string root, string source, Work work)
+    {
+        var server = Combine(root, "server");
+        var exe = SupervisorPath(root);
+        Disk.NoLinks(source);
+        Disk.NoLinks(exe);
+        Require(File.Exists(source), "缺少 Hub 服务组件，请重新解压完整桌面包。");
+        Directory.CreateDirectory(GetDirectoryName(exe)!);
+        using var locked = File.OpenRead(source);
+        var digest = Disk.Sha(source);
+        if (!File.Exists(exe) || Disk.Sha(exe) != digest)
+        {
+            var temp = exe + "." + Guid.NewGuid().ToString("N");
+            try
+            {
+                Require(Disk.Transfer(source, temp, "launcher.exe", work).Sha256 == digest,
+                    "服务版本已变化，请重新检查。");
+                File.Move(temp, exe, true);
+            }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+        var start = new ProcessStartInfo(exe) { WorkingDirectory = server, UseShellExecute = false, CreateNoWindow = true };
+        // Old components reject this flag before starting any services.
+        start.ArgumentList.Add("-hub-managed");
+        start.ArgumentList.Add("-bin-dir");
+        start.ArgumentList.Add(Combine(server, "bin"));
+        return start;
+    }
+
     internal static string LoginPath => Combine(AppContext.BaseDirectory, "compatibility", "bin", "join.exe");
 
     internal static bool LoginReady()

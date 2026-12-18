@@ -27,7 +27,9 @@ public sealed partial class Vault
                     {
                         path = null;
                     }
-                    if (name is "launcher" or "join" && path != null && !CI.Equals(path, UnifiedEntry.LoginPath) && !File.Exists(Combine(GetDirectoryName(path)!, "gateway.exe")))
+                    if (name is "launcher" or "join" && path != null && !CI.Equals(path, UnifiedEntry.LoginPath) &&
+                        !(name == "launcher" && CI.Equals(GetFileName(GetDirectoryName(path)), "hub-runtime")) &&
+                        !File.Exists(Combine(GetDirectoryName(path)!, "gateway.exe")))
                         continue;
                     yield return new(name, p.Id, path, started);
                 }
@@ -85,6 +87,7 @@ public sealed partial class Vault
     public void JoinLan(string invitation)
     {
         var start = UnifiedEntry.GuestCommand(invitation);
+        if (State.Preferences.LocalResourcesOnly) start.Environment["RF4_HUB_LOCAL_ONLY"] = "1";
         UnifiedEntry.CheckLogin();
         Require(!Runtime().Busy, "请先关闭当前环境、游戏或登录窗口，再加入朋友的游戏。");
         using var process = Process.Start(start) ?? throw new HubError("无法打开局域网登录窗口。");
@@ -113,15 +116,10 @@ public sealed partial class Vault
             Require(File.Exists(Combine(bin, name)), $"当前环境缺少 {name}。请检查安全软件的隔离记录，并核对服务包完整性。");
         Configuration.Rebase(WorldPath(id), w.Setup, State.Package(w.Setup.ServerId).Kind == "enhanced", AllowedApis(w.Setup));
         CheckWorld(id, work, false);
-        ActivateAssets(w, work);
         var root = WorldPath(id);
         string server = Combine(root, "server");
-        var start = new ProcessStartInfo(Combine(server, "bin", "launcher.exe"))
-        {
-            WorkingDirectory = server,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
+        var start = UnifiedEntry.Supervisor(root, UnifiedEntry.LauncherPath, work);
+        ActivateAssets(w, work);
         start.ArgumentList.Add("-config");
         start.ArgumentList.Add("config.yaml");
         start.ArgumentList.Add("-panel-addr");

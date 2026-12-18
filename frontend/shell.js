@@ -95,6 +95,7 @@ function draw() {
 // Keep update traffic independent of game tasks and author frames.
 let hubRelease = null, checkingHub = false, stagingHub = false, stagedHub = '', stageFailed = false
 function updateStatus() {
+  if (db.preferences.localResourcesOnly) return tr('仅使用本地资源')
   if (checkingHub) return tr('正在检查 Hub 更新…')
   if (!hubRelease) return tr('可在线更新，或选择本地便携包和同名 .sha256 文件。')
   if (stagingHub) return tr('正在后台准备更新…')
@@ -123,6 +124,8 @@ function updatePanel() {
       '</h3><p id="hubStatus" role="status">'+esc(updateStatus())+'</p></div>'+
       '<div class="actions">'+plain(tr('从本地更新'),'localUpdate')+
       button(tr('检查更新'),'checkHub','','','refresh')+'<span id="installSlot"></span></div></div>'+
+      toggle('localResourcesOnly',db.preferences.localResourcesOnly,tr('仅使用本地资源'),
+        tr('关闭在线更新、查询、下载和联网构建。保留本机与可信局域网连接。游戏和第三方 MOD 另计。'))+
       toggle('autoHub',db.preferences.checkUpdates,tr('启动时检查 Hub 更新'),tr('每 24 小时最多一次，仅向 GitHub 查询版本。'))+
       toggle('autoInstall',db.preferences.installUpdates,tr('退出时自动更新'),
         tr('自动检查并下载正式版。正常退出且环境已停止时安装，下次打开生效。')))
@@ -131,7 +134,9 @@ function refreshUpdateStatus() {
   const status = $('hubStatus')
   if (status) status.textContent = updateStatus()
   const button = main.querySelector('[data-action="checkHub"]')
-  if (button) button.disabled = checkingHub || stagingHub
+  if (button) button.disabled = checkingHub || stagingHub || !!db.preferences.localResourcesOnly
+  for (const item of main.querySelectorAll('[data-action=autoHub],[data-action=autoInstall]'))
+    item.disabled = !!db.preferences.localResourcesOnly
   const available = hubRelease?.status === 'available'
   const slot=$('installSlot')
   if (slot) slot.innerHTML=available && !checkingHub && !stagingHub ? hot(tr('立即更新'),'installHub','','download') : ''
@@ -146,7 +151,7 @@ function refreshUpdateStatus() {
   if (label) label.textContent = available ? ' · ' + tr('可更新至') + ' v' + hubRelease.latest : ''
 }
 async function checkHub(manual) {
-  if (checkingHub || stagingHub || (!manual && !db.preferences.checkUpdates)) return
+  if (db.preferences.localResourcesOnly || checkingHub || stagingHub || (!manual && !db.preferences.checkUpdates)) return
   stageFailed=false
   checkingHub = true
   refreshUpdateStatus()
@@ -169,14 +174,26 @@ async function checkHub(manual) {
     finally { stagingHub=false; refreshUpdateStatus() }
   }
 }
+actions.localResourcesOnly = async () => {
+  if (checkingHub || stagingHub) return toast(tr('请先等待当前任务完成。'))
+  const enabled = !db.preferences.localResourcesOnly
+  if (enabled && live.busy) return toast(tr('请先关闭当前环境、游戏或登录窗口。'))
+  if (await changeAppearance({ localResourcesOnly:enabled, checkUpdates:false, installUpdates:false })) {
+    hubRelease = null
+    stagedHub = ''
+    refreshUpdateStatus()
+  }
+}
 actions.checkHub = () => checkHub(true)
 actions.autoHub = async () => {
+  if (db.preferences.localResourcesOnly) return
   const enabled=!db.preferences.checkUpdates
   if (!await changeAppearance(enabled ? {checkUpdates:true} : {checkUpdates:false,installUpdates:false})) return
   if (enabled) await checkHub(false)
   else stagedHub=''
 }
 actions.autoInstall = async () => {
+  if (db.preferences.localResourcesOnly) return
   const enabled=!db.preferences.installUpdates
   if (!await changeAppearance(enabled ? {installUpdates:true,checkUpdates:true} : {installUpdates:false})) return
   if (enabled) await checkHub(false)

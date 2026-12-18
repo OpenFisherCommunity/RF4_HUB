@@ -24,6 +24,21 @@
     expect(dlg.open && $('lanInvite') && dlg.querySelector('[data-action=openGuest]'), 'Invitation form opens without starting services')
     dlg.close()
     expect($('hubStatus') && main.querySelector('[data-action=autoHub]').getAttribute('aria-checked') === 'false', 'Update checks opt in')
+    const initialPrefs = db.preferences
+    const initialPost = post
+    try {
+      const calls = []
+      post = async (action,args) => { calls.push(action); return null }
+      db.preferences = { ...initialPrefs, checkUpdates:true, installUpdates:true }
+      await actions.localResourcesOnly()
+      await checkHub(true)
+      await actions.autoInstall()
+      expect(db.preferences.localResourcesOnly && !db.preferences.checkUpdates && !db.preferences.installUpdates &&
+        main.querySelector('[data-action=checkHub]').disabled && calls.join(',') === 'settings',
+        'Local-only preference stops manual and automatic Hub lookups')
+      await actions.localResourcesOnly()
+      expect(!db.preferences.checkUpdates && !db.preferences.installUpdates, 'Leaving local mode does not opt into updates')
+    } finally { db.preferences = initialPrefs; post = initialPost }
     try {
       hubRelease = {status:'available',latest:'0.4.10'}
       refreshUpdateStatus()

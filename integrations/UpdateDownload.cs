@@ -131,7 +131,11 @@ public sealed partial class HubUpdates
             Require(File.Exists(check) && new FileInfo(check).Length <= 512,"缺少匹配的 SHA-256 校验信息。");
             hash = Checksum(File.ReadAllText(check),name);
         }
-        else (tag,size,hash) = await Resolve(version,transfer);
+        else
+        {
+            work.RequireInternet();
+            (tag,size,hash) = await Resolve(version,transfer);
+        }
         Require(size is > 0 and <= HubPackage.MaxZip,"更新包大小不匹配。");
         Disk.Space(root,size + new FileInfo(Combine(root,"RF4Hub.exe")).Length);
         var stage = HubPackage.Create(root,version);

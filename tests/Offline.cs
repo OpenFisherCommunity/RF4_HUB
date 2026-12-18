@@ -437,6 +437,19 @@ internal sealed partial class Offline
 
     public void Run()
     {
+        var supervisorRoot = Combine(temp, "supervisor");
+        var oldLauncher = Combine(supervisorRoot, "server", "bin", "launcher.exe");
+        Directory.CreateDirectory(GetDirectoryName(oldLauncher)!);
+        File.WriteAllText(oldLauncher, "legacy");
+        var shipped = Combine(supervisorRoot, "shipped.exe");
+        File.WriteAllText(shipped, "current");
+        var supervisor = UnifiedEntry.Supervisor(supervisorRoot, shipped, new());
+        Expect(File.ReadAllText(supervisor.FileName) == "current" && File.ReadAllText(oldLauncher) == "legacy" &&
+            supervisor.ArgumentList.Contains("-hub-managed") && supervisor.ArgumentList.Contains(GetDirectoryName(oldLauncher)!) &&
+            supervisor.WorkingDirectory == Combine(supervisorRoot, "server"), "managed supervisor uses original service binaries without running the old updater");
+        File.WriteAllText(supervisor.FileName, "modified");
+        UnifiedEntry.Supervisor(supervisorRoot, shipped, new());
+        Expect(File.ReadAllText(supervisor.FileName) == "current", "modified supervisor is replaced from the desktop package");
         var guest = UnifiedEntry.GuestCommand();
         Expect(guest.FileName.EndsWith(Combine("compatibility","bin","join.exe")) &&
             guest.Environment["RF4_HUB_SURFACE"] == "lan" && guest.ArgumentList.Count == 0 &&

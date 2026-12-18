@@ -13,7 +13,7 @@ internal sealed partial class HubForm
         prepared?.Discard();
         prepared=null;
     }
-    private bool AutoInstall => vault.State.Preferences is { CheckUpdates:true, InstallUpdates:true };
+    private bool AutoInstall => vault.State.Preferences is { LocalResourcesOnly:false, CheckUpdates:true, InstallUpdates:true };
     private void UpdateIdle()
     {
         Require(Program.CanUpdate,"请从完整解压的便携版更新。");

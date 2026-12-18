@@ -978,6 +978,9 @@ Object.assign(actions, {
     const r = db.releases.find(x => x.tag === tag)
     const done = typeof after === 'function' ? after : () => library('servers')
     actions.offerLocalZip = () => importLocalServer(done)
+    if (db.preferences.localResourcesOnly && !source.local)
+      return popup(tr('本地服务'), hint(tr('已启用仅使用本地资源。请导入本地包，或在设置中关闭此选项。')),
+        cancel() + hot(tr('使用本地 ZIP'), 'offerLocalZip', '', 'folder'))
     const invalid = source.kind === 'invalid'
     ask(
       tr('安装纯净版 ') + tag,

@@ -61,6 +61,9 @@ func (a *app) updateHealthSnapshot() updateHealth {
 // runUpdateChecks 后台检测循环：延迟 5s 首查（避开启动高峰），之后每
 // 2h 复查，直到 launcher 退出。dev 构建（无 BuildTs 注入）不检测。
 func (a *app) runUpdateChecks() {
+	if a.hubManaged {
+		return
+	}
 	if buildinfo.BuildTs == "0" {
 		a.finishUpdateCheck(updatecheck.ErrUnknownLocalBuildTs)
 		a.log.Warn("跳过更新检测: " + updatecheck.ErrUnknownLocalBuildTs.Error())
@@ -85,6 +88,9 @@ func (a *app) runUpdateChecks() {
 }
 
 func (a *app) checkUpdates() {
+	if a.hubManaged {
+		return
+	}
 	if a.updates == nil {
 		a.finishUpdateCheck(errors.New("更新检测未初始化"))
 		return

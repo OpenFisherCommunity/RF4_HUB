@@ -33,7 +33,7 @@ function showFirstPlay(plan) {
   const invalid = server?.kind === 'invalid'
   const sources = {
     installed: tr('已安装'), cache: tr('下载缓存'), complete: tr('完整缓存'),
-    bundled: tr('随附资源'), library: tr('资料库'), invalid: tr('校验失败'),
+    offline: tr('离线资源包'), bundled: tr('随附资源'), library: tr('资料库'), invalid: tr('校验失败'),
     partial: 'GitHub · OpenFisherCommunity', missing: 'GitHub · OpenFisherCommunity',
   }
   const info = server ? group(
@@ -44,11 +44,13 @@ function showFirstPlay(plan) {
     (invalid ? note(tr('本地服务包校验失败。请选择匹配的原始 ZIP 或明确选择重新下载。'), 'warning') : '') :
     note(tr('缺少匹配的纯净版服务端，请刷新版本或导入完整包。'), 'warning')
   const local = !server?.local ? button(tr('使用本地 ZIP'), 'quickZip', '', '', 'folder') : ''
-  const primary = !server ? button(tr('查看版本'), 'lib', 'servers')
+  const localOnly = db.preferences.localResourcesOnly && !server?.local
+  const primary = localOnly || !server ? button(tr('查看版本'), 'lib', 'servers')
     : invalid ? button(tr('重新下载并安装'), 'quickDownload', server.tag)
     : server.local ? hot(tr('开始单机'), 'quickStart', '', 'play')
     : hot(tr('联网获取并启动') + ' · ' + bytes(server.bytes), 'quickOnline', '', 'download')
   popup(title, place + info +
+      (localOnly ? note(tr('已启用仅使用本地资源。请导入本地包，或在设置中关闭此选项。'), 'warning') : '') +
       (scan ? storageOptions(scan) : hint(tr('已使用') + (game.linked ? tr('链接原目录') : tr('独立托管')))) +
       '<div id="quickSpace"></div>' +
       hint(tr('将创建「我的单机」并打开登录窗口。之后可在首页继续。')),

@@ -26,7 +26,7 @@ async function openLibrary() {
       if (status) toast(status==='installed'?tr('Hub 已更新')+' · v'+model.version:
         status==='withdrawn'?tr('无法确认更新包仍然有效，已保留当前版本。'):tr('更新失败，已恢复旧版。'))
     }).catch(()=>{})
-    if (db.preferences.checkUpdates) void checkHub(false)
+    if (!db.preferences.localResourcesOnly && db.preferences.checkUpdates) void checkHub(false)
   } catch (e) {
     main.innerHTML = empty(tr('无法打开资料库'), e.message, hot(tr('重试'), 'openLibrary', '', 'refresh'))
   }

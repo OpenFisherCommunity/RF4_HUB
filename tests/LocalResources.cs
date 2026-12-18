@@ -34,7 +34,7 @@ internal sealed partial class Offline
         using var requests = new NoRequests();
         using var http = new HttpClient(requests);
         var bundle = Combine(temp, "bundle", "components");
-        using var v = new Vault(Combine(temp,"local-resources")) { BundleFolder = bundle, ModFeed = http, RevisionFeed = http };
+        using var v = new Vault(Combine(temp,"local-resources")) { BundleFolder = bundle, ModFeed = http, RevisionFeed = http, ServerFeed = http };
         var basic = Prepare(v) with { FrameworkId = "" };
         var file = Combine(temp, "trusted-source", "stock.zip");
         var release = ServerFixture(file);
@@ -48,6 +48,17 @@ internal sealed partial class Offline
         var session = new HubSession(v, p=>p, "test", false, "");
         object? Call(string action, object args) => session.Execute(action, JsonSerializer.SerializeToElement(args,Disk.Json),
             new()).GetAwaiter().GetResult();
+        v.Preferences(v.State.Preferences with { LocalResourcesOnly = true, CheckUpdates = true, InstallUpdates = true });
+        v.Reload();
+        Expect(v.State.Preferences is { LocalResourcesOnly:true, CheckUpdates:false, InstallUpdates:false },
+            "local-only persists and clears automatic updates");
+        foreach (var action in new[]{"refresh","community","revisions"})
+            Fails(() => Call(action, new { preview=true, page=1 }), "local-only blocks " + action);
+        Call("plan", new { setup });
+        Fails(() => Call("create", new { setup, name="blocked", cover=0, network=true }),
+            "network consent cannot override the local-only preference");
+        Expect(requests.Count == 0 && v.State.Worlds.Count == 0, "blocked actions never reach HTTP or create a world");
+        v.Preferences(v.State.Preferences with { LocalResourcesOnly = false });
         Call("plan", new { setup });
         Fails(() => Call("create", new { setup, name="never", cover=0 }), "bridge requires consent before downloading");
         Expect(v.State.Worlds.Count == 0, "missing materials cannot create a world");
