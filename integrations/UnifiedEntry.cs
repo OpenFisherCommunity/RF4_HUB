@@ -27,6 +27,12 @@ internal static class UnifiedEntry
 
     internal static string LoginPath => Combine(AppContext.BaseDirectory, "compatibility", "bin", "join.exe");
 
+    internal static bool LoginReady()
+    {
+        try { CheckLogin(); return true; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or HubError) { return false; }
+    }
+
     internal static void CheckLogin()
     {
         Disk.NoLinks(LoginPath);

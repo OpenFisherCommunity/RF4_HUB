@@ -20,7 +20,7 @@ internal sealed partial class HubForm
                     Guard.Require(await core.ExecuteScriptAsync("window.RF4_SAFE_THEME === true && !selectedDesign()") == "true",
                         "Theme recovery failed.");
                 var ms = Program.Startup.ElapsedMilliseconds;
-                string[] required ={"web/guest.js","web/theme-host.js","web/theme-data.js","web/theme-host.css","web/html-theme.js","web/html-renderer.js","web/freedom.js","web/free-ui.js","web/theme-library.js","web/free.css","catalog/themes/neon-tide.rf4theme",
+                string[] required ={"web/guest.js","web/theme-host.js","web/theme-data.js","web/theme-host.css","web/html-theme.js","web/html-renderer.js","web/freedom.js","web/free-ui.js","web/theme-library.js","web/quick.js","web/free.css","catalog/themes/neon-tide.rf4theme",
                     "catalog/themes/lantern-festival.rf4theme",
                     "catalog/themes/lake-express.rf4theme",
                     "catalog/themes/mist-scroll.rf4theme",

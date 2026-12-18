@@ -90,7 +90,7 @@ const ThemeHost=(()=>{
         if(!['client','server'].includes(a.side) || !model.ofcm.builds?.some(r=>r.commit===a.revision)) return false
         return actions.prepareRevision(a.side,a.revision)
       case 'refreshMods': return confirm(tr('刷新名录'),tr('探索社区'),actions.refreshCommunity)
-      case 'add': return actions.scan()
+      case 'add': return model.entry?.canStartFresh && actions.quickPick ? actions.quickPick() : actions.scan()
       case 'existing': return actions.existing()
       case 'measure': return actions.measure()
       case 'previewTheme':

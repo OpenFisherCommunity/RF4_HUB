@@ -6,6 +6,7 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
 {
     private ScanResult? lastScan;
     private ServerSource? serverCheck;
+    private FirstPlayPlan? firstPlay;
     private (Vault Vault,string Id,ChangeSet Plan)? preview;
     private (Vault Vault, TransferRequest Request, string Stamp)? transferPreview;
     public object Model(bool withThemes = true)
@@ -39,6 +40,8 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
                 name = "RF4 Hub",
                 managesServices = true,
                 managesLogin = true,
+                loginReady = UnifiedEntry.LoginReady(),
+                canStartFresh = vault.CanStartFresh,
                 onlineModes = new[] { "local", "lan" },
                 compatibility = "RF4 Hub Compatibility",
             },
@@ -86,9 +89,23 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
             case "controller":
                 return await vault.Controller(id, work.Token);
             case "scan":
+                firstPlay = null;
                 lastScan = null;
-                return lastScan = vault.Scan(optional("path") ?? "", Flag("backup"), optional("manifest"), work, optional("server"));
+                var folder = optional("path") ?? "";
+                if (Flag("quick")) folder = Vault.GameFolder(folder);
+                return lastScan = vault.Scan(folder, Flag("backup"), optional("manifest"), work, optional("server"));
+            case "firstPlayPlan":
+                firstPlay = null;
+                return firstPlay = vault.ReviewFirstPlay(id, lastScan, work.LocalOnly());
+            case "firstPlay":
+                if (firstPlay is not {} accepted || accepted.Token != Text("token"))
+                    throw new HubError("选择已变化，请重新预览。");
+                UnifiedEntry.CheckLogin();
+                Require(!vault.Runtime().Busy, "请先关闭当前环境、游戏或登录窗口。");
+                return await vault.PrepareFirstPlay(accepted, Text("name", "我的单机"), Flag("linked"),
+                    Flag("network") && accepted.Server?.Local == false ? work : work.LocalOnly());
             case "rescan":
+                firstPlay = null;
                 var from = vault.State.Externals.Single(x => x.Id == id).Check;
                 lastScan = null;
                 return lastScan = vault.Scan(from.Directory, from.WithBackup, from.Depot, work, from.RootServer);

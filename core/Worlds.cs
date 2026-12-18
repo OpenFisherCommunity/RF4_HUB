@@ -18,7 +18,7 @@ public sealed partial class Vault
         CreateCore(name, cover, setup, work, cloneSave, restore, external);
 
     private World CreateCore(string name, int cover, Setup setup, Work work, string? cloneSave = null,
-        string? restore = null, string? external = null, Action<string>? stagedProgress = null)
+        string? restore = null, string? external = null, Action<string>? stagedProgress = null, string? firstPlayRequest = null)
     {
         name = Unique(name);
         var plan = CheckPlan(setup);
@@ -50,7 +50,8 @@ public sealed partial class Vault
         stagedProgress?.Invoke(data);
         UnpackBindings(data, stage.Path, setup);
         var size = Disk.Files(stage.Path).Sum(path => new FileInfo(path).Length) - (State.Schema == 1 ? shared : 0);
-        var world = new World(id, name, Math.Clamp(cover, 0, 6), setup, Now(), Shared: shared, Private: size);
+        var world = new World(id, name, Math.Clamp(cover, 0, 6), setup, Now(), Shared: shared, Private: size,
+            FirstPlayRequest:firstPlayRequest);
         work.Token.ThrowIfCancellationRequested();
         Directory.Move(stage.Path, target);
         State.Worlds.Add(world);

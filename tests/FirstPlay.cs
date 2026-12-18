@@ -1,0 +1,70 @@
+using System.Text.Json;
+using Rf4Hub;
+using static Scenarios;
+using static System.IO.Path;
+
+internal sealed partial class Offline
+{
+    private void CheckFirstPlay()
+    {
+        var parent = Combine(temp, "RF4");
+        var child = Combine(parent, "Game");
+        Put(child, "rf4_x64.exe", "stub");
+        Put(child, "package.conf", "stub");
+        Expect(Vault.GameFolder(parent) == child && Vault.GameFolder(child) == child,
+            "one direct Game folder or the game root are accepted");
+        Put(parent, "rf4_x64.exe", "stub");
+        Put(parent, "package.conf", "stub");
+        Fails(() => Vault.GameFolder(parent), "two candidates require an explicit choice");
+
+        using var v = new Vault(Combine(temp, "first-play"));
+        var setup = Prepare(v);
+        Work local = new(internet:false);
+        FirstPlayPlan Review() => v.ReviewFirstPlay(setup.BaseId, null, local);
+        World Create(FirstPlayPlan plan, Work? work = null) =>
+            v.PrepareFirstPlay(plan, "First solo game", false, work ?? local).GetAwaiter().GetResult();
+        Fails(() => Review(), "unverified client is never chosen automatically");
+        var game = v.State.Bases[0] = v.State.Bases[0] with { Channel = Standalone.Channel, Proof = Standalone.Proof };
+        v.Commit();
+        var plan = Review();
+        Expect(plan.Server is { Kind:"installed", Local:true } && plan.Server.PackageId == setup.ServerId &&
+            v.State.Worlds.Count == 0, "review prefers installed stock service and creates nothing");
+        v.State.Backups.Add(new("backup", "former", "save", setup, "test", "digest", 0, 0));
+        Fails(() => Create(plan), "an intervening backup blocks automatic creation");
+        v.State.Backups.Clear();
+        v.State.Pending.Add(new("pending", "test", setup));
+        Fails(() => Review(), "unresolved jobs block first play");
+        v.State.Pending.Clear();
+        var external = new ScanResult("", "", "", "", "", "server", [], [], "", false, 0, 0, "source",
+            new ServerInspection("test", true, true, true, false, 0));
+        v.State.Externals.Add(new("outside", "source", external, "test"));
+        Fails(() => Review(), "registered progress is not discarded by first play");
+        v.State.Externals.Clear();
+        var session = new HubSession(v, p=>p, "test", false, "");
+        object? Call(string action, object args) => session.Execute(action,
+            JsonSerializer.SerializeToElement(args, Disk.Json), local).GetAwaiter().GetResult();
+        var issued = (FirstPlayPlan)Call("firstPlayPlan", new { id = game.Id })!;
+        Fails(() => Call("firstPlay", new { token = plan.Token }), "first play requires this session’s current token");
+        if (!issued.LoginReady)
+            Fails(() => Call("firstPlay", new { token = issued.Token }), "missing login blocks first play before creation");
+        var service = v.State.Package(setup.ServerId);
+        v.State.Packages.Remove(service);
+        var missing = Review();
+        Expect(missing.Server is { Local:false }, "no silent fallback to enhanced or other services");
+        Fails(() => Create(missing), "no first-play download without consent");
+        v.State.Packages.Add(service);
+        try { Create(plan, new(token:new CancellationToken(true))); throw new Exception("Cancellation ignored"); }
+        catch (OperationCanceledException) { Expect(v.State.Worlds.Count == 0, "cancelled first play creates no game"); }
+        var w = Create(plan);
+        Expect(w.Setup.BaseId == game.Id && !w.Setup.HasClient && !w.Setup.Mods.Any() &&
+            w.FirstPlayRequest == plan.Token && Create(plan).Id == w.Id, "first play creates one stock game even on duplicate confirmation");
+        v.Reload();
+        for (int i = 0; i < 10; i++)
+            if (Create(plan).Id != w.Id) throw new Exception("First play target changed");
+        Expect(v.State.Worlds.Count == 1 && v.State.SelectedWorldId == w.Id, "retries keep the committed game after reloading");
+        Fails(() => Create(issued), "a second request cannot overwrite a committed game");
+        v.EditWorld(w.Id, w.Name, w.Cover, false, true);
+        Fails(() => Review(), "an archived game must be recovered explicitly");
+        Fails(() => Create(plan), "retries do not bypass archive protection");
+    }
+}

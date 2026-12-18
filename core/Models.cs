@@ -28,7 +28,7 @@ public record Setup(string BaseId, string ServerId, string FrameworkId, string R
 }
 public record World(string Id, string Name, int Cover, Setup Setup, string Created,
     string? LastRun = null, bool Pinned = false, bool Archived = false, long Shared = 0, long Private = 0,
-    string? LastCheck = null, string? Problem = null);
+    string? LastCheck = null, string? Problem = null, string? FirstPlayRequest = null);
 public record Snapshot(string Id, string WorldId, string Name, Setup Setup, string Created, string Reason,
     string SaveStamp);
 public record SavePoint(string Id, string WorldId, string Name, Setup Setup, string Created, string Digest, long Bytes, int Count);

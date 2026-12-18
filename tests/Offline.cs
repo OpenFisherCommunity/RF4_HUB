@@ -458,6 +458,7 @@ internal sealed partial class Offline
         {
             CheckHomeSelection();
             CheckLocalResources();
+            CheckFirstPlay();
             PortraitChecks();
             using (var v = new Vault(Combine(temp, "legacy-server")))
             {

@@ -9,6 +9,7 @@ const ui = {
   side: 'all',
   lib: 'base',
   pick: null,
+  quick: null,
 }
 let model,
   db,
@@ -310,6 +311,8 @@ const tasks = labels({
   enqueue: '加入等待队列',
   dequeue: '取消等待',
   scan: '检查游戏文件',
+  firstPlayPlan: '检查单机所需文件',
+  firstPlay: '准备单机游戏',
   relinkScan: '重新定位原游戏',
   inspectServer: '检查本地服务包',
   rescan: '重新检查目录',
@@ -397,6 +400,10 @@ async function run(action, args = {}, after = null) {
       await reload()
       draw()
     } catch {}
+    if (action === 'firstPlay' || action === 'firstPlayPlan' ||
+        (action === 'server' && after === actions.quickRetry) || (action === 'scan' && args.quick)) {
+      return quickFailure(action, args, error)
+    }
     if (action === 'download' && error.message.includes('任务已停止')) {
       go('history')
       toast(tr('已停止下载。再次安装同一版本时会优先续传。'))

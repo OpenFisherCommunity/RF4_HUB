@@ -674,6 +674,12 @@ function scanResult(c) {
   if (duplicate && !ui.pick?.existing && !c.service &&
       (db.worlds.some(w => w.setup.baseId === duplicate.id) || db.backups.some(p => p.setup.baseId === duplicate.id)))
     return existingGames(duplicate, c)
+  if (ui.pick?.quick && playable && !c.service && !db.worlds.length && !db.backups.length &&
+      model.entry?.canStartFresh !== false) {
+    if (duplicate?.linked && duplicate.source?.toUpperCase() !== c.directory.toUpperCase())
+      return existingGames(duplicate, c)
+    return actions.quickReview(duplicate?.id || '')
+  }
   const registration =
     input('extName', tr('登记名称'), (c.directory || c.rootServer).split(/[\\/]/).pop() || tr('外部环境')) +
     button(tr('仅登记目录'), 'register')
@@ -728,7 +734,7 @@ function scanResult(c) {
             ? registration
             : detailBox(tr('只登记目录，暂不导入'), registration))
         : details + registration),
-    plain(tr('重新选择'), ui.pick?.existing ? 'existing' : 'scan') +
+    plain(tr('重新选择'), ui.pick?.existing ? 'existing' : ui.pick?.quick ? 'quickPick' : 'scan') +
       (duplicate
         ? (duplicate.linked ? button(tr('重新定位'), 'relink', duplicate.id) : '') +
           (duplicate.sharedBytes ? button(tr('更改存放方式'), 'storage', duplicate.id) : '') +

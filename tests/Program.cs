@@ -2,6 +2,39 @@ using Rf4Hub;
 using static System.IO.Path;
 using static Rf4Hub.Guard;
 
+// Real-file smoke test. Prepare a new scratch library, never launch a service,
+// attach game links, change the source directory or modify an existing library.
+if (args is ["first-play-check", var quickRoot, var quickGame, var quickZip])
+{
+    await CheckFirstPlay(quickRoot, quickGame, quickZip);
+    return;
+}
+static async Task CheckFirstPlay(string quickRoot, string quickGame, string quickZip)
+{
+    var scratch = GetFullPath(quickRoot);
+    var folder = Vault.GameFolder(GetFullPath(quickGame));
+    Require(GetFileName(scratch).StartsWith("hub-check-") && !Path.Exists(scratch) &&
+        !Disk.Inside(folder, scratch), "请选择新的 hub-check- 测试目录。");
+    var archivePath = GetFullPath(quickZip);
+    Disk.NoLinks(archivePath);
+    var digest = Disk.Sha(archivePath);
+    using var vault = new Vault(scratch);
+    var release = vault.State.Releases.Single(r => r.Sha256 == digest && r.Bytes == new FileInfo(archivePath).Length);
+    File.Copy(archivePath, Combine(scratch, "downloads", digest + ".zip"));
+    var local = new Work(internet:false);
+    var scan = vault.Scan(folder, false, null, local);
+    Require(scan.Verdict == "package" && scan.LinkableBytes > 0, "需要可链接的测试来源。");
+    var plan = vault.ReviewFirstPlay(null, scan, local);
+    Require(plan.Server is { Kind:"cache", Local:true }, "本地服务包校验失败。");
+    var solo = await vault.PrepareFirstPlay(plan, "QA", true, local);
+    vault.Reload();
+    var retry = await vault.PrepareFirstPlay(plan, "QA", true, local);
+    Require(solo.Id == retry.Id && vault.State.SelectedWorldId == solo.Id && vault.State.Worlds.Count == 1 &&
+        !vault.HoldingLinks && vault.State.Package(solo.Setup.ServerId).Version == release.Tag, "首次启动复查失败。");
+    Console.WriteLine($"First play OK: RF4 {scan.Version}, {release.Tag}, cache {release.Bytes} bytes, download 0 B, " +
+        $"shared {solo.Shared} bytes, private {solo.Private} bytes, 1 game, no processes launched.");
+}
+
 if (args is ["build-client-check", var clientScratch, var input, var revision])
 {
     Require(GetFileName(GetFullPath(clientScratch)).StartsWith("hub-check-"), "需要隔离测试库。");

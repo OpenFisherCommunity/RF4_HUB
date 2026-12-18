@@ -148,6 +148,7 @@ Object.assign(actions, {
         live = model.current
         draft = null
         ui.pick = null
+        ui.quick = null
         ui.plan = null
         ui.transfer = null
         ui.filter = 'all'

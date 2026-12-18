@@ -127,13 +127,20 @@ function recentBackup() {
 function gettingStarted(game) {
   const backups = db.backups.length
   const restore = backups ? button(tr('从备份恢复 · ') + backups, 'allSaves', '', '', 'history') : ''
-  const create = hot(tr('开始新存档'), 'new', '', 'plus')
   if (db.worlds.length)
     return [
       tr('已归档　·　') + db.worlds.length + tr(' 个环境'),
       tr('上次的湖畔还在'),
       tr('取消归档即可找回原来的存档和设置，也可以另开新档。'),
       hot(tr('查看归档'), 'viewArchive', '', 'saves') + button(tr('开始新存档'), 'new', '', '', 'plus'),
+    ]
+  if (backups || model.entry?.canStartFresh === false)
+    return [
+      tr('存档与备份'),
+      tr('上次的湖畔还在'),
+      tr('请先查看已有进度。也可以保留原件，另开新档。'),
+      (restore || hot(tr('查看已有进度'), 'lib', 'external', 'history')) +
+        button(tr('开始新存档'), 'new', '', '', 'plus'),
     ]
   if (!game) {
     const bad = db.bases.find(standalone)
@@ -152,38 +159,20 @@ function gettingStarted(game) {
         hot(tr('重新选择游戏目录'), 'scan', '', 'folder'),
       ]
     return [
-      tr('首次准备　·　1 / 3'),
+      tr('纯净单机'),
       tr('先找到你的游戏'),
-      tr('选择包含 rf4_x64.exe 的文件夹。检查后可链接原目录节省空间，或复制到资料库。'),
-      hot(tr('选择游戏目录'), 'scan', '', 'folder') + (restore || button(tr('我有旧存档'), 'existing')),
+      tr('选择含 rf4_x64.exe 的文件夹或它的上级目录。Hub 会先检查本机文件。'),
+      (ui.pick?.quick && ui.pick.path
+        ? hot(tr('继续检查'), 'quickResume', '', 'refresh') + button(tr('重新选择'), 'quickPick')
+        : hot(tr('选择 RF4 目录'), 'quickPick', '', 'folder')) + button(tr('我有旧存档'), 'existing'),
     ]
   }
-  if (!serverChoices(game.version).length) {
-    const r = matchingRelease(game.version)
-    return [
-      tr('首次准备　·　2 / 3'),
-      tr('再准备一个本地服务'),
-      tr('单机游玩也需要它来运行游戏世界和保存进度。') +
-        (r ? tr('已匹配纯净版 ') + r.tag + '。' : tr('请检查社区版本，或导入匹配的完整包。')),
-      (r
-        ? hot(tr('下载并安装 · ') + bytes(r.bytes), 'downloadAsk', r.tag, 'download')
-        : hot(tr('查看版本'), 'lib', 'servers')) + button(tr('使用本地 ZIP'), 'importServer'),
-    ]
-  }
-  if (backups)
-    return [
-      tr('游玩准备完毕'),
-      tr('准备好，去湖边吧'),
-      tr('已匹配游戏和本地服务。可以从头开始，也可以找回之前的进度。'),
-      create + restore,
-    ]
   return [
-    tr('首次准备　·　3 / 3'),
-    tr('给你的湖畔起个名字'),
-    tr('已匹配') +
-      serverTitle(serverChoices(game.version)[0]) +
-      tr('。存档和设置各自保存，想用 MOD 时再选。'),
-    hot(tr('创建游戏环境'), 'new', '', 'plus'),
+    tr('纯净单机') + ' · RF4 ' + game.version,
+    tr('游戏文件已就绪'),
+    tr('确认本地服务后即可开始。可以稍后再改名、添加 MOD。'),
+    hot(tr('准备单机'), 'quickReview', game.id, 'play') +
+      button(tr('重新选择'), 'quickPick', '', '', 'folder') + button(tr('高级设置'), 'fromBase', game.id),
   ]
 }
 function homeWorld() {
@@ -329,6 +318,7 @@ function currentEnvironment(w, game) {
   const { current, status } = controlsFor(w)
   const fault = status === 'fault'
   const retained = status === 'legacy'
+  const missingLogin = !live.busy && !fault && !retained && model.entry?.loginReady === false
   return launchPanel(cover(w.cover),
     icon(fault || retained ? 'info' : current ? 'power' : w.pinned ? 'pin' : 'history') +
     (fault
@@ -347,7 +337,9 @@ function currentEnvironment(w, game) {
       ? esc(w.problem || tr('游戏文件校验未通过，请先检查资料库中的文件。'))
       : retained
         ? tr('原进度已保留。请创建本地副本，再从 Hub 启动。')
+        : missingLogin ? tr('缺少登录组件。请核对安装包，原档已保留。')
         : kinds[mode(s)] +
+          ' · ' + esc(pkg(s.serverId)?.version || '') +
           '　·　' +
           counts(s) +
           tr(' 个 MOD　·　') +

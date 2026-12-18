@@ -1,6 +1,6 @@
 // Only the read-only dependency query uses the bridge; all saves remain simulated.
 ;(async () => {
-  const original = { post, ofcm:model.ofcm, controls: model.controls, db, live, draft, diagnostics: model.diagnostics, ui: { ...ui } }
+  const original = { post, model, ofcm:model.ofcm, controls: model.controls, db, live, draft, diagnostics: model.diagnostics, ui: { ...ui } }
   const expect = (ok, label) => {
     if (!ok) throw Error(label)
   }
@@ -61,6 +61,56 @@
       'Explain disabled links'
     )
     dlg.close()
+    const beforeQuick = { model, db, live, post }
+    try {
+      db = { ...db, bases: [], worlds: [], backups: [], packages: [] }
+      model = { ...model, db, current: live, controls: {}, entry: { ...model.entry, canStartFresh:true, loginReady:true } }
+      go('home', '')
+      expect(main.querySelector('.hero .hot')?.dataset.action === 'quickPick', 'Empty home opens the native picker directly')
+      const plan = { token:'review', version, loginReady:true, scan, privateBytes:1000, serviceBytes:2000,
+        server:{ kind:'cache', tag:'v1', local:true, bytes:47358 } }
+      showFirstPlay({ ...plan, loginReady:false })
+      expect(dlg.textContent.includes('join.exe') && dlg.querySelector('[data-action=quickRetry]') &&
+        !dlg.querySelector('[data-action=quickStart],[data-action=quickOnline],#linked'), 'Login is required before expensive preparation')
+      showFirstPlay({ ...plan, server:{...plan.server,kind:'partial',local:false,received:20} })
+      expect(dlg.querySelector('[data-action=quickOnline]') && dlg.querySelector('[data-action=quickZip]') &&
+        !dlg.querySelector('[data-action=quickStart]') && dlg.textContent.includes('GitHub'), 'Missing package offers explicit network or local file')
+      showFirstPlay({ ...plan, server:{...plan.server, kind:'invalid',local:false} })
+      expect(!dlg.querySelector('[data-action=quickOnline],[data-action=quickStart]') &&
+        dlg.querySelector('[data-action=quickZip]'), 'A damaged package cannot fall through to online play')
+      const calls = []
+      post = async (action, args) => {
+        if (action === 'state') return model
+        calls.push(action)
+        if (action === 'pick') return scan.directory
+        if (action === 'scan' && args.quick && args.path === scan.directory) return scan
+        if (action === 'firstPlayPlan') return { ...plan }
+        if (action === 'firstPlay' && args.token === plan.token && !args.network && !args.linked) {
+          const solo = { id:'solo', name:args.name, setup:{baseId:'local',serverId:'stock',mods:[]}, cover:3, created:'2026-01-01' }
+          db.bases.push(game)
+          db.packages.push({id:'stock',kind:'server',gameVersion:version,version:'v1'})
+          db.worlds.push(solo)
+          model.controls.solo = { status:'idle', primary:'start' }
+          return solo
+        }
+        if (action === 'start' && args.id === 'solo') return { status:'joining' }
+        throw Error('Unexpected quick start command ' + action)
+      }
+      await actions.quickPick()
+      expect(dlg.querySelector('[data-action=quickStart]') && !dlg.querySelector('#envName') &&
+        $('linked').checked && dlg.textContent.includes('0 B') && dlg.textContent.includes(scan.directory), 'First confirmation includes folder, storage and transfer')
+      $('managed').click()
+      await Promise.all([actions.quickStart(),actions.quickStart()])
+      expect(calls.join(',') === 'pick,scan,firstPlayPlan,firstPlay,start' && db.worlds.length === 1 &&
+        db.worlds[0].name === '我的单机' && !job, 'Two actions prepare and start exactly one local game')
+    } finally {
+      model = beforeQuick.model
+      db = beforeQuick.db
+      live = beforeQuick.live
+      post = beforeQuick.post
+      ui.pick = ui.quick = null
+      go('home', '')
+    }
     db.bases.push(game)
     const stock = { id: 'stock', gameVersion: version, kind: 'server', version: model.ofcm.stock }
     const mod = {
@@ -312,6 +362,7 @@
     return String(e.stack||e)
   } finally {
     post = original.post
+    model = original.model
     dlg.close()
     clearTimeout(messageTimer)
     $('toast').textContent = ''

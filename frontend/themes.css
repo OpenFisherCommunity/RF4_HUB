@@ -282,6 +282,11 @@ body:not(.light) .dot[aria-pressed=true]:before {outline-color:var(--ink);}
 }
 @media(max-width:700px) {
   .paletteBar {gap:0;padding:4px 7px;}
+  main:has(.hero)>header:not(.ffHead) {min-height:36px;gap:6px;margin-bottom:12px;}
+  main:has(.hero)>header h2 {font-size:20px;}
+  main:has(.hero)>header .actions {gap:5px;}
+  main:has(.hero)>header .paletteBar .dot {display:none;}
+  main:has(.hero)>header .paletteName {border:0;margin:0;padding:0 2px;}
   .prefsNav {gap:10px;}
   .prefsNav .icon,.shortcuts small,.activity small:first-of-type,.switchRow .glyph {display:none;}
   .prefsNav button {font-size:13px;}
@@ -298,6 +303,11 @@ body:not(.light) .dot[aria-pressed=true]:before {outline-color:var(--ink);}
   .light .hero:before {background:linear-gradient(180deg,var(--nav) 4%,color-mix(in srgb,var(--nav) 88%,transparent) 37%,transparent 80%);}
   .hero .actions {gap:8px;flex-wrap:wrap;}
   .hero .actions button {font-size:14px;padding:8px 11px;}
+  main .hero.intro {padding:17px 16px 48px;min-height:0;}
+  main .hero.intro h1 {font-size:26px;margin:9px 0;}
+  main .hero.intro p {line-height:1.5;}
+  main .hero.intro .actions {margin:14px 0 0;}
+  main .hero .actions button {min-height:40px;}
   .nightRow {gap:6px;}
   .nightRow small {width:100%;}
   .nightChoice {font-size:12px;padding:4px 6px;gap:4px;}

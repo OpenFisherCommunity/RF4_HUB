@@ -29,12 +29,14 @@ $library = 'D:\Hub QA\library'
 dotnet run --project tests -- download
 dotnet run --project tests -- verify $library
 dotnet run --project tests -- space $library
+dotnet run --project tests -- first-play-check 'D:\Hub QA\hub-check-solo' 'D:\RF4\Game' 'D:\Hub QA\server.zip'
 dotnet run --project tests -- replica $library
 dotnet run --project tests -- ui $library artifacts/dotnet/bin/RF4Hub/debug_win-x64/RF4Hub.exe
 dotnet run --project tests -- bench $library dist/RF4-Hub/RF4Hub.exe
 ~~~
 
 - download 在临时目录真实下载社区发布包，取消一次后重试。verify 读取全部受管文件并更新检查记录，space 按物理文件标识统计。
+- first-play-check 使用全新的同盘 NTFS 测试库、可链接的游戏目录和受信清单中的原始服务 ZIP。只验证离线准备、建档和重试，不调用登录器或启动服务。保留测试库供检查。
 - replica、ui、bench 对应单独的本机联调。它们在同卷建临时资料库，按已锁定的组件重新创建环境，结束后清理。需要支持受保护硬链接的 NTFS 和足够磁盘空间。replica 使用真实社区程序、临时端口和新建的测试存档。ui 使用调试版，通过界面执行变更和撤销。bench 使用发布版，补齐十套环境并连续启动五次。
 - 按上游锁准备增强模拟器工作目录、双端 Remote Shop 测试环境后，可执行 `./scripts/check-overlay.ps1 -Simulator <增强工作目录> -World <双端环境目录> -Go <go.exe>`。测试通过 Go overlay 加载，数据库和身份在测试内创建。
 
