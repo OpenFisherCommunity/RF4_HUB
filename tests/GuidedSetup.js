@@ -228,6 +228,12 @@
     draw()
     expect(main.querySelector('.hero .hot').dataset.value === ok.id, 'Prefer playable to broken pinned world')
     expect(main.querySelector('[data-action=joinLan]'), 'Guest shortcut after setup')
+    db.community = [{id:'sample',name:'Sample',version:'1',repo:'https://github.com/example/mod',
+      sides:['client'],apiVersion:model.ofcm.api,author:'Example',description:'Example'}]
+    showListing('sample')
+    expect(dlg.querySelector('[data-action=installListing]'), 'Community MOD can target the current game')
+    dlg.close()
+    db.community = []
     Object.assign(game,{source:'X:/Game', build:'qa'})
     ui.pick = {}
     scanResult(scan)

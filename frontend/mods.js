@@ -210,6 +210,7 @@ function showListing(id, resume = null) {
   const m = getListing(id)
   const sample = sampleFor(id)
   const exact = catalogPacks(m).find(p => p.version === m.version)
+  const current = latest()
   const detail =
     hint(m.description) +
     group(
@@ -231,6 +232,22 @@ function showListing(id, resume = null) {
     ui.search = ''
     actions.modTab('local')
     toast(tr('已存入本地储备 · ') + p.mod.name)
+  }
+  actions.installListing = () => {
+    const target = latest()
+    if (!target) return toast(tr('请先创建一个游戏环境。'))
+    if (!canPlayLocal(target)) return toast(tr('请先修复当前游戏文件。'))
+    if (live.worldId === target.id) return actions.blocked(target.id)
+    const planned = plannedPack('@mod:' + id)
+    if (!planned) return toast(tr('名录已变化，请刷新页面。'))
+    draft = {
+      id: target.id,
+      setup: structuredClone(target.setup),
+      name: target.name,
+      modAction: true,
+    }
+    const mods = draft.setup.mods.filter(slot => pkg(slot.packageId)?.mod?.id !== planned.mod.id)
+    return chooseDraftMods([...mods, { packageId: planned.id, enabled: true }], 'community')
   }
   actions.backListing = resume ? actions.draftBack : actions.close
   actions.importListing = () => importModPrompt(done, () => showListing(id, resume))
@@ -270,6 +287,9 @@ function showListing(id, resume = null) {
         true
       )
     })
+  const install = current && !resume
+    ? hot(tr('安装到当前游戏'), 'installListing', id, 'plus')
+    : ''
   popup(
     m.name,
     (resume ? note(tr('需要先取得 MOD 包才能检查前置。') + tr('此次检查未联网，导入或获取后将继续原方案。'), 'warning') : '') +
@@ -289,7 +309,7 @@ function showListing(id, resume = null) {
               line('SHA-256', esc(sample.sha256))
           )
         : ''),
-    footer +
+    footer + install +
       (sample
           ? exact
             ? button(tr('本地详情'), 'modInfo', exact.id)
