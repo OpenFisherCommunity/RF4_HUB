@@ -89,7 +89,9 @@ function gameFiles() {
               ? hot(tr('重新定位'), 'relink', b.id)
               : hot(tr('重新校验'), 'verifyBase', b.id)
             : (b.sharedBytes ? button(tr('更改存放方式'), 'storage', b.id) : '') +
-              hot(tr('用此版本新建'), 'fromBase', b.id, 'plus')),
+              (db.worlds.some(w => w.setup.baseId === b.id)
+                ? hot(tr('查看已有游戏'), 'baseGames', b.id, 'play')
+                : hot(tr('用此版本新建'), 'fromBase', b.id, 'plus'))),
       'camp'
     )
   return renderSections('library', {
@@ -545,7 +547,7 @@ function verdict(c) {
       incomplete: [tr('检查未完成'), tr('有文件无法读取，请先退出游戏并检查目录权限。')],
       different: [tr('关键文件存在差异'), tr('请使用原始客户端副本。若有替换前备份，可以选择一并核对。')],
       server: [tr('已识别服务端'), tr('可以先登记服务端，再为存档选择游戏文件。')],
-      extra: [tr('检测到额外组件'), tr('保留为外部环境，不能用作共享游戏文件。')],
+      extra: [tr('已找到游戏，目录中有附加组件'), tr('请保留原目录，另选纯净的 Game 文件夹。也可以先备份原游戏和 MOD，再核对原始游戏文件。')],
       candidate: [tr('匹配候选参考'), tr('等待独立复核，或指定此构建的本地 Steam 下载记录。')],
       package: [tr('已识别游戏文件'), tr('导入时将核对完整清单。只使用本地游玩所需的文件，原目录保持不变。')],
       depot: [tr('缺少匹配的游戏清单'), tr('请确认 package.conf 与当前游戏版本匹配。可先登记此目录。')],
@@ -630,6 +632,29 @@ function storageOptions(c) {
     hint(tr('资料库：') + model.root + tr('　可用 ') + bytes(model.available))
   )
 }
+function existingGames(b, scan) {
+  const games = db.worlds.filter(w => w.setup.baseId === b.id)
+  const rows = active().filter(w => w.setup.baseId === b.id)
+  const archived = games.length > rows.length
+  const backups = db.backups.some(item => item.setup.baseId === b.id)
+  const location = scan ? hint(scan.directory) : ''
+  const source = !scan || scan.directory.toUpperCase() === b.source?.toUpperCase()
+  const switched = !source && b.linked
+  const one = rows.length === 1 && !switched && b.healthy ? rows[0] : null
+  const actions = (archived ? button(tr('查看归档'), 'viewArchive') : '') +
+    (backups ? button(tr('从备份恢复'), 'allSaves') : '') +
+    (b.healthy ? plain(tr('开始新存档'), 'fromBase', b.id, 'plus') : '')
+  popup(tr('查看已有游戏') + ' · RF4 ' + b.version,
+    location +
+    (switched ? note(tr('这个版本已链接到另一个目录。若原游戏已移动，请先重新定位。'), 'warning') + hint(b.source)
+      : note(tr('已保留已有游戏与进度，无需重新创建。'))) +
+    (one ? panel(esc(one.name), kinds[mode(one.setup)] + ' · ' + esc(pkg(one.setup.serverId)?.version || ''), status(one))
+      : gameRows(rows)),
+    cancel() + actions +
+    (b.linked && (!b.healthy || switched) ? hot(tr('重新定位'), scan ? 'relinkScan' : 'relink', b.id, 'folder')
+       : !b.healthy ? hot(tr('重新校验'), 'verifyBase', b.id, 'refresh') : one ? play(one) : ''),
+    true)
+}
 function scanResult(c) {
   const [title, sub] = verdict(c),
     n = c.checks.filter(x => x.state === 'match').length,
@@ -642,7 +667,12 @@ function scanResult(c) {
     unreadable: tr('不可读'),
   }
   const playable = c.verdict === 'package'
-  const duplicate = playable && db.bases.find(b => b.build === c.build && standalone(b) && b.healthy)
+  const builds = playable ? db.bases.filter(b => b.build === c.build && b.version === c.version && standalone(b)) : []
+  const duplicate = builds.find(b => b.healthy && b.source?.toUpperCase() === c.directory.toUpperCase()) ||
+    builds.find(b => b.healthy) || builds.find(b => b.linked && db.worlds.some(w=>w.setup.baseId===b.id))
+  if (duplicate && !ui.pick?.existing && !c.service &&
+      (db.worlds.some(w => w.setup.baseId === duplicate.id) || db.backups.some(p => p.setup.baseId === duplicate.id)))
+    return existingGames(duplicate, c)
   const registration =
     input('extName', tr('登记名称'), (c.directory || c.rootServer).split(/[\\/]/).pop() || tr('外部环境')) +
     button(tr('仅登记目录'), 'register')
@@ -689,7 +719,7 @@ function scanResult(c) {
             ? note(
                 tr('已使用') +
                   (duplicate.linked ? tr('链接原目录') : tr('独立托管')) +
-                  tr('。可直接新建环境，或更改存放方式。')
+                  tr('。可直接使用或更改存放方式。')
               )
             : storageOptions(c) + note(esc(sub))) +
           detailBox(tr('查看检查结果'), details) +
@@ -701,7 +731,7 @@ function scanResult(c) {
       (duplicate
         ? (duplicate.linked ? button(tr('重新定位'), 'relink', duplicate.id) : '') +
           (duplicate.sharedBytes ? button(tr('更改存放方式'), 'storage', duplicate.id) : '') +
-          hot(tr('使用已有游戏文件'), 'fromBase', duplicate.id)
+          hot(tr('使用已有游戏文件'), 'useBase', duplicate.id)
         : playable
           ? hot(tr('确认导入'), 'importBase')
           : button(tr('完成'), 'close')),
@@ -710,6 +740,10 @@ function scanResult(c) {
 }
 Object.assign(actions, {
   lib: library,
+  baseGames: id => existingGames(base(id)),
+  useBase: id => db.worlds.some(w => w.setup.baseId === id) || db.backups.some(p => p.setup.baseId === id)
+    ? existingGames(base(id)) : actions.fromBase(id),
+  relinkScan: id => run('relinkScan', { id }, b => existingGames(b)),
   spaceBackups: id => {
     ui.saveScope = world(id) ? 'world' : 'all'
     go('saves', world(id) ? id : ui.id)
@@ -769,7 +803,7 @@ Object.assign(actions, {
   importBase: () =>
     run('base', { linked: !!$('linked')?.checked }, b => {
       library('base')
-      if (standalone(b)) actions.fromBase(b.id)
+      if (standalone(b)) actions.useBase(b.id)
       else toast(tr('已保存可复用资源。请检查原游戏目录。'))
     }),
   verifyBase: id =>

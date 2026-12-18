@@ -81,6 +81,8 @@ public sealed class Library
     public List<External> Externals { get; init; } = [];
     public List<Package> Packages { get; init; } = [];
     public List<World> Worlds { get; init; } = [];
+    // Per library, independent of the running process, pin order and successful gameplay.
+    public string? SelectedWorldId { get; set; }
     public List<Snapshot> Snapshots { get; init; } = [];
     public List<SavePoint> Backups { get; init; } = [];
     public List<PendingChange> Pending { get; init; } = [];

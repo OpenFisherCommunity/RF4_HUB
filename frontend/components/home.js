@@ -187,8 +187,34 @@ function gettingStarted(game) {
   ]
 }
 function homeWorld() {
-  return (live.worldId && world(live.worldId)) || active().find(w => w.id === ui.homeId) || latest()
+  return latest()
 }
+
+async function rememberWorld(id) {
+  if (job || savingPreferences || live.worldId || !world(id) || world(id).archived) return false
+  if (db.selectedWorldId === id) return true
+  const source = db
+  try {
+    savingPreferences = post('selectWorld', { id })
+    await savingPreferences
+    if (db !== source) return false
+    db.selectedWorldId = id
+    return true
+  } finally { savingPreferences = null }
+}
+
+function gameRows(rows) {
+  return rows.map(w => panel(esc(w.name) + '　' + status(w),
+    kinds[mode(w.setup)] + ' · ' + esc(pkg(w.setup.serverId)?.version || '') + ' · ' +
+    (w.lastRun ? time(w.lastRun) : tr('独立新档')),
+    button(tr('选中此游戏'), 'chooseWorld', w.id) + play(w))).join('')
+}
+actions.chooseWorld = async id => {
+  if (live.worldId) return actions.blocked(id)
+  if (await rememberWorld(id)) go('home', id)
+}
+actions.pickWorld = () => popup(tr('选择要继续的游戏'), gameRows(active()), cancel() +
+  plain(tr('开始新存档'), 'new', '', 'plus'), true)
 
 function carousel(w) {
   const items = active()
@@ -207,18 +233,17 @@ function carousel(w) {
   return (
     '<div class="carousel">' +
     step(-1, tr('上一个环境'), 'back') +
-    '<span>' +
+    '<button data-action="pickWorld" aria-label="' + tr('选择要继续的游戏') + '">' +
     (index + 1) +
     ' / ' +
     items.length +
-    '</span>' +
+    '</button>' +
     step(1, tr('下一个环境'), 'arrow') +
     '</div>'
   )
 }
-actions.showWorld = (id, el) => {
-  if (live.worldId || !world(id) || world(id).archived) return
-  ui.homeId = id
+actions.showWorld = async (id, el) => {
+  if (!await rememberWorld(id)) return
   draw()
   main
     .querySelector('.carousel [aria-label="' + el.getAttribute('aria-label') + '"]')
@@ -228,7 +253,7 @@ actions.worldConfig = id => go('world', id, 'config')
 
 function frequentActions() {
   const rows = [
-    ['new', 'pack', tr('新建环境'), tr('从纯净版或增强版开始')],
+    ['joinLan', 'pack', tr('加入朋友'), tr('粘贴局域网邀请，无需建档')],
     ['browseMods', 'case', tr('探索 MOD'), tr('浏览社区与本地储备')],
     [
       'allSaves',
@@ -297,7 +322,8 @@ function currentEnvironment(w, game) {
   if (!w) {
     const [state, title, sub, action] = gettingStarted(game)
     return launchPanel('intro lake0', icon(game && serverChoices(game.version).length ? 'check' : 'info') +
-      esc(state), title, esc(sub), action + button(tr('新手与联机指引'), 'guide', '', '', 'info'))
+      esc(state), title, esc(sub), action + button(tr('打开已有资料库'), 'switchRoot', 'existing', '', 'library') +
+        button(tr('加入朋友'), 'joinLan', '', '', 'server'))
   }
   const s = w.setup
   const { current, status } = controlsFor(w)
@@ -342,11 +368,11 @@ const homeComponents = {
   'home.currentEnvironment': ({ w, game }) => currentEnvironment(w, game),
   'home.shortcuts': ({ w, game }) => w ? frequentActions() : preparationCards(game),
   'home.recentActivity': ({ w }) => w ? recentActivity() :
-      (recentBackup() ||
+        (recentBackup() ||
         '<div class="note importHint">' +
           icon('info') +
           ('<span>' + tr('已有游戏环境或好友分享的搭配方案？') + '</span>') +
           plain(tr('更多导入方式'), 'welcome', '', 'arrow') +
-          '</div>'),
+          '</div>') + plain(tr('新手与联机指引'), 'guide', '', 'info'),
 }
 pages.home = () => renderHome(homeComponents, { w: homeWorld(), game: preferredBase() })

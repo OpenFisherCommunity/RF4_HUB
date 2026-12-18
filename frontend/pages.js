@@ -127,25 +127,34 @@ Object.assign(actions, {
   },
   switchRoot: async mode => {
     const beside = mode === 'beside'
+    const existingOnly = mode === 'existing'
     const path = beside ? model.beside : await pick('folder')
     if (!path) return
     ask(
-      tr('切换资料库'),
+      existingOnly ? tr('打开已有资料库') : tr('切换资料库'),
       hint(path) +
         note(
           (beside
             ? tr('打开或创建 Hub 旁的 Library。')
+            : existingOnly ? tr('请选择包含 .hub 和 library.json 的原资料库文件夹。')
             : tr('选择已有资料库，或在此位置新建 RF4 Hub Library。')) +
             tr('切换只改变当前 Hub 的位置设置，原文件和存档留在原处。')
         ),
       tr('切换'),
       async () => {
-        await post('switchRoot', { path, beside })
-        await reload()
+        const next = await post('switchRoot', { path, beside, existingOnly })
+        model = next
+        db = model.db
+        live = model.current
         draft = null
         ui.pick = null
         ui.plan = null
+        ui.transfer = null
+        ui.filter = 'all'
+        chosenBackup = null
+        spaceSnapshot = null
         retry = null
+        ThemeHost.resetLibrary()
         go('home', latest()?.id || '')
       }
     )

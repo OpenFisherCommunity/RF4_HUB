@@ -30,6 +30,7 @@ public sealed partial class Vault
         var root = WorldPath(id);
         State.Pending.RemoveAll(x => x.WorldId == id);
         State.Worlds.Remove(w);
+        if (State.SelectedWorldId == id) State.SelectedWorldId = null;
         State.Snapshots.RemoveAll(s => s.WorldId == id);
         Commit("移除环境", w.Name + " · 保留存档备份");
         Disk.Remove(Root, root);

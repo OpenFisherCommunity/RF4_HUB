@@ -67,9 +67,12 @@ const serverTitle = p => (p.kind === 'server' ? tr('纯净版 ') : tr('MOD 增�
 const matchingRelease = version => db.releases.find(r => r.gameVersion === version)
 const canPlayLocal = w => standalone(base(w.setup.baseId))
 const latest = () => {
-  const rows = active()
+  // Pins order the list. They must not hijack a deliberate selection or hide a fault.
+  const rows = db.worlds.filter(w => !w.archived).sort((a,b) =>
+    (b.lastRun || '').localeCompare(a.lastRun || '') || b.created.localeCompare(a.created))
   return (
     (live.worldId && world(live.worldId)) ||
+    rows.find(w => w.id === db.selectedWorldId) ||
     rows.find(w => !w.problem && usableBase(base(w.setup.baseId))) ||
     rows.find(canPlayLocal) ||
     rows[0]
@@ -275,7 +278,6 @@ function progress({ stage, done, total, item }) {
 function go(page, id = ui.id, tab = 'overview') {
   dlg.close()
   if (page !== 'saves') ui.transfer = null
-  if (page !== 'home') ui.homeId = null
   Object.assign(ui, { page, id, tab, search: '' })
   ThemeHost.follow(page,id,tab)
   draw()
@@ -305,6 +307,7 @@ const tasks = labels({
   enqueue: '加入等待队列',
   dequeue: '取消等待',
   scan: '检查游戏文件',
+  relinkScan: '重新定位原游戏',
   rescan: '重新检查目录',
   base: '导入游戏文件',
   relink: '验证原游戏目录',
@@ -476,7 +479,6 @@ Object.assign(actions, {
   confirmHost: id => popup(tr('作为房主'), hint(tr('仅在可信局域网使用。本次将监听所有 IPv4 网卡的 443 和 9341 端口，停用默认玩家密码和自助注册。关闭环境即可停止共享。')),
     cancel() + hot(tr('开启局域网服务'), 'hostLan', id, 'server')),
   hostLan: id => run('hostLan', { id }, () => {
-    ui.homeId = id
     go('home', id)
     return actions.invitations(id)
   }),

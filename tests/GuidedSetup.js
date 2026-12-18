@@ -1,6 +1,6 @@
 // Only the read-only dependency query uses the bridge; all saves remain simulated.
 ;(async () => {
-  const original = { ofcm:model.ofcm, controls: model.controls, db, live, draft, diagnostics: model.diagnostics, ui: { ...ui } }
+  const original = { post, ofcm:model.ofcm, controls: model.controls, db, live, draft, diagnostics: model.diagnostics, ui: { ...ui } }
   const expect = (ok, label) => {
     if (!ok) throw Error(label)
   }
@@ -39,6 +39,8 @@
     } finally { hubRelease = null }
     go('home', '')
     expect(main.querySelector('.hero .hot').dataset.action === 'scan', 'Legacy records need a rescan')
+    expect(main.querySelector('.hero [data-action=joinLan]') &&
+      main.querySelector('.hero [data-action=switchRoot][data-value=existing]'), 'Guest and old library on empty home')
     const scan = {
       version,
       verdict: 'package',
@@ -162,6 +164,23 @@
     db.worlds = [{ ...ok, id: '1', pinned: true, problem: 'Files changed' }, ok]
     draw()
     expect(main.querySelector('.hero .hot').dataset.value === ok.id, 'Prefer playable to broken pinned world')
+    expect(main.querySelector('[data-action=joinLan]'), 'Guest shortcut after setup')
+    Object.assign(game,{source:'X:/Game', build:'qa'})
+    ui.pick = {}
+    scanResult(scan)
+    expect(dlg.querySelectorAll('[data-action=chooseWorld]').length===2 &&
+      !dlg.querySelector('#envName'), 'Rescan lists separate games on the exact base')
+    dlg.close()
+    db.worlds[0].archived = true
+    scanResult(scan)
+    expect(dlg.querySelector('[data-action=start]')?.dataset.value===ok.id &&
+      dlg.querySelector('[data-action=viewArchive]'), 'One live choice opens the right game and preserves archived saves')
+    dlg.close()
+    db.worlds[0].archived = false
+    db.worlds[0].problem = ''
+    ok.lastRun = '2026-02-03'
+    expect(latest()===ok, 'Most recently played wins over a pin')
+    db.worlds[0].problem = 'Files changed'
     actions.guide(ok.id)
     expect(main.querySelector('[data-action=confirmHost]')?.dataset.value === ok.id, 'Host a clean environment')
     actions.confirmHost(ok.id)
@@ -207,7 +226,18 @@
     }
     draw()
     const next = main.querySelector('.carousel button:last-child')
-    actions.showWorld('1', next)
+    let selected
+    post = async (action,args) => {
+      if(action!=='selectWorld')throw Error('Unexpected request '+action)
+      selected = args.id
+      return true
+    }
+    await actions.showWorld('1', next)
+    post = original.post
+    go('worlds')
+    go('home')
+    expect(selected==='1' && latest().id==='1' && themeState('home','').selected==='1',
+      'Selection survives navigation and reaches theme data')
     expect(main.querySelector('.hero .hot').dataset.action === 'diagnose', 'Carousel respects broken worlds')
     model.controls[2] = { status: 'ready', primary: 'login', current: true }
     live = { ...live, worldId: ok.id, ready: true, busy: true, status: 'service' }
@@ -268,6 +298,7 @@
   } catch (e) {
     return String(e.stack||e)
   } finally {
+    post = original.post
     dlg.close()
     clearTimeout(messageTimer)
     $('toast').textContent = ''

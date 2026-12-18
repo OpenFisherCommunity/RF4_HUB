@@ -224,14 +224,15 @@ internal sealed partial class HubForm
                     Result(true);
                     return;
                 case "switchRoot":
+                    bool existingOnly = Flag("existingOnly");
                     var path = Flag("beside") ? Program.DefaultRoot : Chosen(Text("path"));
-                    if (!Flag("beside") && !Program.BesideHub(path) && !File.Exists(Path.Combine(path, ".hub")))
+                    if (!existingOnly && !Flag("beside") && !Program.BesideHub(path) && !File.Exists(Path.Combine(path, ".hub")))
                         path = Path.Combine(path, "RF4 Hub Library");
                     if (!CI.Equals(vault.Root, path))
                     {
                         Require(vault.Runtime().WorldId == null, "请先关闭当前资料库中的游戏及服务。");
                         Require(!Disk.Inside(vault.Root, path) && !Disk.Inside(path, vault.Root), "新旧资料库不能相互嵌套。");
-                        var replacement = new Vault(path);
+                        var replacement = new Vault(path, existingOnly);
                         try
                         {
                             Program.SaveLocation(replacement.Root);

@@ -456,6 +456,7 @@ internal sealed partial class Offline
         Directory.CreateDirectory(temp);
         try
         {
+            CheckHomeSelection();
             PortraitChecks();
             using (var v = new Vault(Combine(temp, "legacy-server")))
             {

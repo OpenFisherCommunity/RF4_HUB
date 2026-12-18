@@ -146,9 +146,8 @@ function mountView(host, design, page, tree) {
       el.addEventListener('click', () => {
         if (studio || job || dlg.open || main.inert || !host.isConnected) return
         if (action === 'select') {
-          actions.showWorld(item.id,el)
-          main.querySelector('rf4-view[data-template=home]')?.shadowRoot
-            ?.querySelector('button[aria-current=true]')?.focus({preventScroll:true})
+          actions.showWorld(item.id,el).then(() => main.querySelector('rf4-view[data-template=home]')?.shadowRoot
+            ?.querySelector('button[aria-current=true]')?.focus({preventScroll:true})).catch(errorBox)
           return
         }
         if (action === 'configure') return actions.worldConfig(environment.id)

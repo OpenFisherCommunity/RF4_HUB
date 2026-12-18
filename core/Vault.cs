@@ -15,15 +15,23 @@ public sealed partial class Vault : IDisposable
         get; private set;
     }
     public static string Catalog => Combine(AppContext.BaseDirectory, "catalog");
-    public Vault(string root)
+    public Vault(string root, bool existingOnly = false)
     {
         Root = Disk.Canonical(root);
         Require(!Root.StartsWith(@"\\") && GetPathRoot(Root) != Root, "请选择本机磁盘上的独立资料目录。");
         Disk.NoLinks(Root);
-        Directory.CreateDirectory(Root);
         var marker = Combine(Root, ".hub");
+        if (existingOnly)
+        {
+            Disk.NoLinks(marker);
+            Disk.NoLinks(StateFile);
+            Require(File.Exists(marker) && File.Exists(StateFile),
+                "请选择包含 .hub 和 library.json 的原资料库文件夹。");
+        }
+        else Directory.CreateDirectory(Root);
         if (!File.Exists(marker))
         {
+            Require(!existingOnly, "原资料库不可用。");
             Require(!Directory.EnumerateFileSystemEntries(Root).Any(), "资料目录不是空目录，请新建独立文件夹。");
             File.WriteAllText(marker, "RF4 Hub workspace 1");
         }
@@ -42,6 +50,7 @@ public sealed partial class Vault : IDisposable
             }
             Disk.NoLinks(Combine(Root, "resources"));
             Disk.NoLinks(StateFile);
+            Require(!existingOnly || File.Exists(StateFile), "原资料库不可用。");
             State = File.Exists(StateFile) ? ReadState() : new Library { Schema = 2 };
             Require(State.Schema is 1 or 2 or 3, "请使用支持此资料库版本的 Hub。");
             var bundled = Combine(Catalog, "mods", "community.json");

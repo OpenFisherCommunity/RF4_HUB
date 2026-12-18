@@ -73,6 +73,9 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
         {
             case "state":
                 return Model(!Flag("themesLoaded"));
+            case "selectWorld":
+                vault.SelectWorld(id);
+                break;
             case "reviewMods":
                 return vault.ReviewMods(id, work);
             case "reconcileMods":
@@ -94,6 +97,10 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
                 return vault.ChangeStorage(id, Flag("linked"), optional("path"), work);
             case "relink":
                 return vault.Relink(id, Chosen(Text("path")), work);
+            case "relinkScan":
+                var scan = lastScan ?? throw new HubError("请先检查目录。");
+                Require(scan.Verdict == "package" && scan.Build == vault.State.Base(id).Build, "请重新检查目录。");
+                return vault.Relink(id, scan.Directory, work);
             case "forget":
                 vault.Forget(id);
                 break;
@@ -171,12 +178,15 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
             case "lanInvitations":
                 return vault.LanInvitations(id);
             case "hostLan":
+                vault.SelectWorld(id);
                 return vault.StartEnvironment(id, work, false, hostLan: true);
             case "login":
+                vault.SelectWorld(id);
                 return vault.Login(id, work);
             case "stop":
                 return vault.StopEnvironment(id, work);
             case "start":
+                vault.SelectWorld(id);
                 return vault.Start(id, work);
             case "repair":
                 return vault.Repair(id, work);
