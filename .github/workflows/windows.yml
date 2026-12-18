@@ -34,6 +34,8 @@ jobs:
       - name: Build and run isolated tests
         shell: pwsh
         run: ./scripts/check.ps1
+      - name: Check offline packaging without downloading services
+        run: python tests/OfflinePackaging.py
       - name: Check themes
         run: node tests/FreeThemes.cjs
       - name: Test preview publishing

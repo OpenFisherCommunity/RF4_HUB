@@ -1,6 +1,6 @@
 #Requires -Version 7.2
 [CmdletBinding()]
-param([switch]$SkipChecks, [switch]$SelfTest)
+param([switch]$SkipChecks, [switch]$SelfTest, [string]$OfflineServerZip)
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -95,6 +95,11 @@ try {
     [IO.File]::WriteAllText("$zip.sha256","$sha  $name" + [Environment]::NewLine)
     foreach ($item in Get-ChildItem -LiteralPath $clean) {
         Copy-Item -LiteralPath $item.FullName -Destination $local -Recurse -Force
+    }
+    if ($OfflineServerZip) {
+        # Never package the user's installation or an extracted server directory.
+        & python (Join-Path $PSScriptRoot 'build-offline.py') (Resolve-Path -LiteralPath $OfflineServerZip).Path $zip $sha
+        if ($LASTEXITCODE) { throw 'Offline packaging failed.' }
     }
     Write-Host "Local: $local\RF4Hub.exe"
     Write-Host "ZIP:   $zip"

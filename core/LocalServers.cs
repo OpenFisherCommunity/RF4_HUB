@@ -3,9 +3,9 @@ namespace Rf4Hub;
 // Filesystem hints are cheap enough for the library view. Only an explicit check or
 // an install plan may claim 0 B, after verifying the archive against the catalog.
 public record ServerSource(string Tag, string Kind, string Sha256, long Bytes, long Received = 0,
-    string? PackageId = null)
+    string? PackageId = null, string? ResourceName = null, string? ResourceHash = null)
 {
-    public bool Local => Kind is "installed" or "cache" or "library" or "bundled" or "complete";
+    public bool Local => Kind is "offline" or "installed" or "cache" or "library" or "bundled" or "complete";
 }
 
 public sealed partial class Vault
@@ -21,6 +21,8 @@ public sealed partial class Vault
         yield return ("cache", Disk.Child(downloads, release.Sha256 + ".zip"));
         yield return ("library", Disk.Child(Combine(Root, "components"), release.Name));
         yield return ("bundled", Disk.Child(BundleFolder, release.Name));
+        if (ResourcePin is {} pin && pin.Matches(release))
+            yield return ("offline", Disk.Child(BundleFolder, pin.Name));
         yield return ("complete", Disk.Child(downloads, release.Sha256 + ".part"));
     }
 
@@ -42,10 +44,12 @@ public sealed partial class Vault
                 if (!File.Exists(file)) continue;
                 long size = new FileInfo(file).Length;
                 if (kind == "complete" && size < release.Bytes) { partial = size; continue; }
-                if (size != release.Bytes) { invalid = true; continue; }
+                var resource = kind == "offline" ? ResourcePin : null;
+                if (size != (resource?.Bytes ?? release.Bytes)) { invalid = true; continue; }
                 if (verify == null) return Source("candidate");
-                if (Disk.Transfer(file, null, release.Name, verify, "校验缓存").Sha256 == release.Sha256)
-                    return Source(kind);
+                if (Disk.Transfer(file, null, resource?.Name ?? release.Name, verify, "校验缓存").Sha256 ==
+                    (resource?.Sha256 ?? release.Sha256))
+                    return Source(kind) with { ResourceName = resource?.Name, ResourceHash = resource?.Sha256 };
                 invalid = true;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or HubError)
@@ -70,7 +74,7 @@ public sealed partial class Vault
         {
             // Never fall back to a remote download if the reviewed local file has changed.
             var file = ServerFiles(release).Single(f => f.Kind == plan.Kind).File;
-            return ImportServer(file, work, release);
+            return ImportServer(file, work, release, plan.ResourceHash ?? release.Sha256);
         }
         Require(plan.Kind is "missing" or "partial", "本地服务包校验失败。请选择匹配的原始 ZIP 或明确选择重新下载。");
         work.RequireInternet();

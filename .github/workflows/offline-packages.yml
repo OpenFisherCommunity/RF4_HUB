@@ -1,0 +1,54 @@
+name: Offline packages
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: compatibility/go.mod
+          cache-dependency-path: compatibility/go.sum
+      - name: Build from the reviewed server release
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pin = Get-Content catalog/servers/offline.json -Raw | ConvertFrom-Json
+          $release = Get-Content catalog/servers/stable.json -Raw | ConvertFrom-Json |
+            Where-Object { $_.tag -eq $pin.tag -and $_.sha256 -eq $pin.originalSha256 }
+          if (!$release -or $release.tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$' -or
+              $release.name -ne "rf4_server_simulator-$($release.tag)-windows-amd64.zip") { throw 'Invalid pin' }
+          $source = Join-Path $env:RUNNER_TEMP 'upstream.zip'
+          $url = "https://github.com/OpenFisherCommunity/rf4_server_simulator/releases/download/$($release.tag)/$($release.name)"
+          Invoke-WebRequest -Uri $url -OutFile $source -MaximumRetryCount 2
+          if ((Get-FileHash -LiteralPath $source).Hash -ne $release.sha256) { throw 'Unexpected server digest' }
+          ./scripts/build.ps1 -SelfTest -OfflineServerZip $source
+      - name: Verify isolated import and managed control panel
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'test-full'
+          $full = Get-ChildItem dist -Filter 'RF4-Hub-Full-*.zip'
+          Expand-Archive -LiteralPath $full.FullName -DestinationPath $stage
+          $env:RF4HUB_TEST_FULL_FOLDER = Join-Path $stage 'RF4-Hub'
+          dotnet run --project tests/Hub.Checks.csproj --no-build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: offline-packages
+          path: |
+            dist/RF4-Hub-Full-*.zip*
+            dist/RF4-Hub-Resources-*.zip*
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0

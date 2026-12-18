@@ -155,7 +155,7 @@ function serverPage() {
       tr('本地服务'),
       tr('单机游玩也需要它来运行游戏世界和保存进度。普通游玩选纯净版即可。'),
       'beacon',
-      button(tr('导入社区完整 ZIP'), 'importServer', '', 'folder') +
+      button(tr('导入服务或离线资源 ZIP'), 'importServer', '', 'folder') +
         button(tr('检查更新'), 'refresh', '', 'refresh') +
         button(tr('检查预览版'), 'refreshPreview', '', 'refresh')
     ),
@@ -991,7 +991,7 @@ Object.assign(actions, {
       ) +
         (invalid ? note(tr('本地服务包校验失败。请选择匹配的原始 ZIP 或明确选择重新下载。'),'warning') : '') +
         (source.received ? hint(tr('已接收 ') + bytes(source.received) + tr('，来源支持时可续传。')) : '') +
-        detailBox(tr('校验信息'), hint(r.name) + hint('SHA-256: ' + r.sha256)) +
+        detailBox(tr('校验信息'), hint(source.resourceName || r.name) + hint('SHA-256: ' + (source.resourceHash || r.sha256))) +
         hint(tr('将安装到资料库，已创建的环境继续使用原版本。')) +
         (!source.local ? button(tr('使用本地 ZIP'), 'offerLocalZip', '', '', 'folder') : ''),
       source.local ? tr('本地安装') : invalid ? tr('重新下载并安装') : tr('下载并安装'),

@@ -17,12 +17,12 @@ internal static class Handoff
 
     // Isolated RF4 Hub probe: no server supervision, no game launch, no browser,
     // no hosts restoration and no login. Never use an existing panel.
-    internal static async Task Check(Vault v, World w)
+    internal static async Task Check(Vault v, World w, string? supervisor = null)
     {
         var server = Combine(v.WorldPath(w.Id), "server");
         var exe = Combine(server, "bin", "launcher.exe");
         var endpoint = "127.0.0.1:" + FreePort();
-        var info = new ProcessStartInfo(exe)
+        var info = supervisor != null ? UnifiedEntry.Supervisor(v.WorldPath(w.Id), supervisor, new()) : new ProcessStartInfo(exe)
         {
             WorkingDirectory = server,
             UseShellExecute = false,
@@ -31,6 +31,7 @@ internal static class Handoff
         };
         foreach (var key in info.Environment.Keys.Where(k => k.StartsWith("RF4_", StringComparison.OrdinalIgnoreCase)).ToArray())
             info.Environment.Remove(key);
+        if (supervisor != null) UnifiedEntry.Apply(info, w, v.WorldPath(w.Id));
         foreach (var a in new[] { "-config", "config.yaml", "-no-autostart", "-no-browser", "-panel-addr", endpoint })
             info.ArgumentList.Add(a);
         using var p = Process.Start(info) ?? throw new Exception("RF4 Hub did not start");

@@ -114,12 +114,19 @@ public sealed partial class Vault
             n += record.Bytes;
         }
     }
-    public Package ImportServer(string zip, Work work, ServerRelease? expected = null)
+    public Package ImportServer(string zip, Work work, ServerRelease? expected = null, string? expectedHash = null)
     {
         zip = Disk.Input(zip);
         Require(File.Exists(zip) && new FileInfo(zip).Length <= 512L << 20, "请选择社区 Windows 服务端 ZIP。");
         using var locked = File.OpenRead(zip);
         var sha = Disk.Transfer(zip, null, "服务端完整包", work).Sha256;
+        Require(expectedHash == null || expectedHash == sha, "服务版本已变化，请重新检查。");
+        if (ResourcePin is {} pin && pin.Bytes == locked.Length && pin.Sha256 == sha &&
+            State.Releases.Find(pin.Matches) is {} approved)
+        {
+            Require(expected == null || expected == approved, "服务版本已变化，请重新检查。");
+            return ImportResources(zip, approved, work);
+        }
         var rel = State.Releases.Find(x => x.Sha256 == sha && x.Bytes == locked.Length);
         Require(rel != null, "完整包与已收录版本不匹配。请先检查社区发布版本，再重新选择原始 ZIP。");
         Require(expected == null || expected == rel, "服务版本已变化，请重新检查。");

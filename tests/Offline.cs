@@ -472,6 +472,7 @@ internal sealed partial class Offline
             CheckHomeSelection();
             CheckLocalResources();
             CheckServerReleases();
+            CheckOfflineResources();
             CheckFirstPlay();
             PortraitChecks();
             using (var v = new Vault(Combine(temp, "legacy-server")))

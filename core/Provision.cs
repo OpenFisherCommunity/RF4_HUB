@@ -158,7 +158,7 @@ public sealed partial class Vault
             var stock = CheckServer(rel!, work);
             var action = stock.Kind switch
             {
-                "library" or "bundled" => "使用本地服务包",
+                "offline" or "library" or "bundled" => "使用本地服务包",
                 "cache" or "complete" => "从缓存安装",
                 "invalid" => "本地服务包校验失败。请选择匹配的原始 ZIP 或明确选择重新下载。",
                 "partial" => "尝试续传",
@@ -166,7 +166,7 @@ public sealed partial class Vault
             };
             if (stock.Kind == "invalid") failures.Add(action);
             steps.Add(new(id, label, action, stock.Kind is "partial" or "missing" ? stock.Bytes : 0,
-                stock.Local ? rel!.Name : "GitHub · OpenFisherCommunity", Stock:stock));
+                stock.Local ? stock.ResourceName ?? rel!.Name : "GitHub · OpenFisherCommunity", Stock:stock));
         }
 
         var wantsClient = s.FrameworkId == ClientIntent && s.ClientRevision != "";
