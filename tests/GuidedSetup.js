@@ -82,6 +82,19 @@
     ]
     model.ofcm = {...model.ofcm,compatibleBuilds:['enhanced']}
     const installed = db.packages
+    const localRows = installRows([{key:'@stock:v0.1.13', bytes:0, action:'从缓存安装', label:'stock', stock:{local:true}}])
+    expect(localRows.includes('下载 0 B') && !localRows.includes('draftServer'), 'Verified local service shows zero download')
+    const partialRows = installRows([{key:'@stock:v0.1.13', bytes:100, action:'尝试续传', label:'stock', stock:{local:false,received:23}}])
+    expect(partialRows.includes('draftServer') && !partialRows.includes('下载 0 B'), 'Incomplete service offers local import')
+    expect(!installRows([{key:'@enhanced',bytes:0,label:'source',buildOnline:true}]).includes('下载 0 B'),
+      'Online build never advertises zero transfer')
+    db.community = [{id:'demo.remote',name:'Remote',version:'1.0',repo:'https://github.com/example/mod',
+      sides:['client'],apiVersion:model.ofcm.api,author:'Example',description:'Example'}]
+    renderPreview({}, {missingMod:'demo.remote'})
+    expect(dlg.querySelector('[data-action=importListing]') && dlg.querySelector('[data-action=findAssets]') &&
+      !dlg.querySelector('[data-action=commitDraft]'), 'Missing manifest offers local or explicit online lookup')
+    dlg.close()
+    db.community = []
     db.packages = []
     db.releases = [{ gameVersion: version, tag: model.ofcm.stock, bytes: 100 }]
     actions.new()

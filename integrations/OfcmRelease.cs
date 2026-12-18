@@ -43,6 +43,8 @@ public sealed partial class Vault
     };
 
     private string ReleasePath(OfcmFile file) => Disk.Child(Combine(Root,"downloads"),file.Sha256+".zip");
+    private bool VerifiedAsset(OfcmFile file, Work work) => Cached(file) &&
+        Disk.Transfer(ReleasePath(file), null, "OFCM", work, "校验缓存").Sha256 == file.Sha256;
     private bool Cached(OfcmFile file)
     {
         var path=ReleasePath(file);

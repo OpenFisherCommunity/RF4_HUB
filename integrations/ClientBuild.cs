@@ -8,6 +8,7 @@ public sealed partial class Vault
 {
     private async Task<string> ClientSources(Stage stage, BuildRevision revision, Work work)
     {
+        work.RequireInternet();
         string git = SystemGit() ?? await ToolExe(GitTool, stage.Path, work);
         string folder = Combine(stage.Path, "ofcm");
         Directory.CreateDirectory(folder);

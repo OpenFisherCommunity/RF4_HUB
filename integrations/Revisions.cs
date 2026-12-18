@@ -56,6 +56,7 @@ public sealed partial class Vault
     internal HttpClient RevisionFeed { get; init; } = Discovery;
     public async Task<int> Discover(Work work, int page = 1, bool first = false, bool sources = false)
     {
+        work.RequireInternet();
         Require(page is >= 1 and <= 50, "版本页码无效。");
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(work.Token);
         cancel.CancelAfter(TimeSpan.FromSeconds(first ? 10 : 45));

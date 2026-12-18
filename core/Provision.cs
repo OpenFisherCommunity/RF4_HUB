@@ -1,7 +1,8 @@
 namespace Rf4Hub;
 
 public record InstallStep(string Key, string Label, string Action, long Bytes = 0, string Source = "",
-    Vault.ModAsset? Asset = null, BuildRevision? Revision = null, string? PackageId = null, string? Digest = null);
+    Vault.ModAsset? Asset = null, BuildRevision? Revision = null, string? PackageId = null, string? Digest = null,
+    ServerSource? Stock = null, bool BuildOnline = false);
 public sealed partial class Vault
 {
     private const string NeedScene = "从源码构建 OFCM 0.9 需要完整的场景运行库，请选择对应的发布包或完整本地目录。";
@@ -131,7 +132,13 @@ public sealed partial class Vault
         var virtuals = new Dictionary<string, Package>();
         var steps = new List<InstallStep>();
         var failures = new List<string>();
-        var resolved = await ResolveDependencies(s, version, virtuals, steps, failures, work);
+        (Setup Setup, List<string> Added) resolved;
+        work = work.LocalOnly();
+        try { resolved = await ResolveDependencies(s, version, virtuals, steps, failures, work); }
+        catch (MissingManifest pending)
+        {
+            return new(s, [], [], [], ["需要先取得 MOD 包才能检查前置。"], 0, 0, false, [], MissingMod:pending.Id);
+        }
         s = resolved.Setup;
         Package Stub(string id, string kind, string label, string ver, long size, ModInfo? mod = null) =>
             new(id, kind, ver, label, "", size, "", version, mod);
@@ -142,28 +149,42 @@ public sealed partial class Vault
             var rel = State.Releases.Find(r => r.Tag == tag && r.GameVersion == version);
             Require(ready != null || rel != null, "缺少匹配的纯净版服务端，请刷新版本或导入完整包。");
             virtuals[id] = ready ?? Stub(id, "server", "纯净版", tag, 3 * rel!.Bytes);
-            steps.Add(new(id, "服务端 · 纯净版 " + tag, ready == null ? "下载并校验" : "已就绪", ready == null ? rel!.Bytes : 0));
+            string label = "服务端 · 纯净版 " + tag;
+            if (ready != null)
+            {
+                steps.Add(new(id, label, "已就绪", PackageId:ready.Id, Digest:ready.Digest));
+                return;
+            }
+            var stock = CheckServer(rel!, work);
+            var action = stock.Kind switch
+            {
+                "library" or "bundled" => "使用本地服务包",
+                "cache" or "complete" => "从缓存安装",
+                "invalid" => "本地服务包校验失败。请选择匹配的原始 ZIP 或明确选择重新下载。",
+                "partial" => "尝试续传",
+                _ => "下载并校验"
+            };
+            if (stock.Kind == "invalid") failures.Add(action);
+            steps.Add(new(id, label, action, stock.Kind is "partial" or "missing" ? stock.Bytes : 0,
+                stock.Local ? rel!.Name : "GitHub · OpenFisherCommunity", Stock:stock));
         }
 
         var wantsClient = s.FrameworkId == ClientIntent && s.ClientRevision != "";
         var wantsServer = s.ServerId == ServerIntent && s.ServerRevision != "";
-        // The community retains a single rolling preview. Recheck it more often than stable tags.
-        var ttl = Builds().First().Release is { Preview:false } ? TimeSpan.FromHours(12) : TimeSpan.FromMinutes(10);
-        if ((wantsClient && s.ClientRevision == "latest" || wantsServer && s.ServerRevision == "latest") &&
-            (!DateTimeOffset.TryParse(State.OfcmChecked, out var checkedAt) || DateTimeOffset.UtcNow - checkedAt > ttl))
-        {
-            try { await Discover(work, first:true); }
-            catch (Exception e) when (!work.Token.IsCancellationRequested && e is HttpRequestException or
-                TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
-            { /* Keep the built-in fallback available offline. */ }
-        }
+        // "latest" is resolved from the local catalog. Refreshing that catalog is a separate action.
         // An older stable release can rank before a newer compatible preview.
         // Only resolve floating choices; never change a user's explicit pin.
         var needsWater = s.Mods.Where(slot => slot.Enabled)
             .Any(slot => (virtuals.GetValueOrDefault(slot.PackageId) ?? State.Package(slot.PackageId)).Mod?.ApiVersion == WaterApi);
-        BuildRevision Pick(string value, string? tag = null)
+        var paired = wantsClient && wantsServer && s.ClientRevision == "latest" && s.ServerRevision == "latest";
+        BuildRevision Pick(string value, string kind, string? tag = null)
         {
             if (value != "latest") return Revision(value, tag);
+            var local = Builds().FirstOrDefault(r => (tag == null || tag == r.Stock) &&
+                (!needsWater || r.Api == WaterApi) && (paired
+                    ? Built("enhanced", r) != null && Built("framework", r) != null
+                    : Built(kind, r) != null));
+            if (local != null) return local;
             if (needsWater && Builds().FirstOrDefault(r => r.Api == WaterApi &&
                 r.Release is { Archived: false } && (tag == null || r.Stock == tag)) is { } compatible)
                 return compatible;
@@ -172,8 +193,7 @@ public sealed partial class Vault
         if (s.FrameworkId == ClientIntent)
         {
             Require(version == GameVersion, "当前版本缺少匹配的客户端增强组件。");
-            var client = wantsClient ? Pick(s.ClientRevision,
-                wantsServer && s.ServerRevision == "latest" && s.ClientRevision == "latest" ? s.StockTag : null) : null;
+            var client = wantsClient ? Pick(s.ClientRevision, "framework", paired ? s.StockTag : null) : null;
             var available = client == null ? InstalledClient(version) : Built("framework", client);
             var path = "";
             OfcmInventory? inventory = null;
@@ -186,7 +206,7 @@ public sealed partial class Vault
             catch (HubError ex) { failures.Add(ex.Message); }
             if (client?.Release==null && InteropOnly(path))
             {
-                var cached = File.Exists(CachedTool(BepRuntime)) && new FileInfo(CachedTool(BepRuntime)).Length == BepRuntime.Bytes;
+                var cached = VerifiedTool(BepRuntime, work);
                 steps.Add(new("tool", BepRuntime.Name, cached ? "校验缓存" : "下载并校验", cached ? 0 : BepRuntime.Bytes));
             }
             var api = available?.Version ?? client?.Api ?? inventory?.Api ?? OfcmVersion;
@@ -199,7 +219,8 @@ public sealed partial class Vault
             steps.Add(new(ClientIntent, "客户端 · MOD 增强版 " + api,
                 available != null ? "已就绪" : path.Length == 0 ? "缺少本地组件" :
                 asset!=null ? "安装发布包" : wantsClient ? "下载源码并构建" : "复用本地组件",
-                available==null && asset!=null && !Cached(asset) ? asset.Bytes : 0, path, Revision:client));
+                available==null && asset!=null && !VerifiedAsset(asset,work) ? asset.Bytes : 0, path, Revision:client,
+                BuildOnline:available == null && wantsClient && asset == null));
             if (available == null && path.Length == 0 && failures.Count==0)
                 failures.Add(string.IsNullOrWhiteSpace(source)
                     ? "客户端增强需要匹配的本机运行组件。可在这里指定已有增强客户端或离线包。"
@@ -209,7 +230,7 @@ public sealed partial class Vault
             Stock(s.ServerId[StockIntent.Length..]);
         if (s.ServerId == ServerIntent)
         {
-            var server = wantsServer ? Pick(s.ServerRevision, s.StockTag) : Fallback;
+            var server = wantsServer ? Pick(s.ServerRevision, "enhanced", s.StockTag) : Fallback;
             Require(version == server.Game, "游戏版本与服务端增强不匹配。");
             var ready = Built("enhanced", server);
             if (ready == null)
@@ -219,7 +240,7 @@ public sealed partial class Vault
                 {
                     if (tool == GitTool && SystemGit() != null)
                         continue;
-                    var cached = File.Exists(CachedTool(tool)) && new FileInfo(CachedTool(tool)).Length == tool.Bytes;
+                    var cached = VerifiedTool(tool,work);
                     steps.Add(new("tool", tool.Name, cached ? "校验缓存" : "下载构建工具", cached ? 0 : tool.Bytes));
                 }
             }
@@ -228,11 +249,12 @@ public sealed partial class Vault
             if (!CanPrepare(server,false)) failures.Add("此预览版已下架，请选择可用版本。");
             steps.Add(new(ServerIntent, "服务端 · MOD 增强版 " + server.Stock,
                 ready!=null ? "已就绪" : server.Release!=null ? "应用补丁并构建" : "下载源码并构建",
-                ready==null && server.Release is {} release && !Cached(release.Overlay) ? release.Overlay.Bytes : 0, Revision:server));
+                ready==null && server.Release is {} release && !VerifiedAsset(release.Overlay,work) ? release.Overlay.Bytes : 0,
+                Revision:server, BuildOnline:ready==null));
         }
         if (steps.Any(x => x.Key == ClientIntent && x.Action == "下载源码并构建") &&
             SystemGit() == null && !steps.Any(x => x.Label == GitTool.Name))
-            steps.Insert(0,new("tool", GitTool.Name, "下载构建工具", File.Exists(CachedTool(GitTool)) ? 0 : GitTool.Bytes));
+            steps.Insert(0,new("tool", GitTool.Name, "下载构建工具", VerifiedTool(GitTool, work) ? 0 : GitTool.Bytes));
         var plan = PlanCore(s, existing, virtuals);
         plan.Blocks.AddRange(failures);
         if (!string.IsNullOrEmpty(existing) && plan.Blocks.Count == 0)
@@ -246,7 +268,7 @@ public sealed partial class Vault
         {
             Steps = steps,
             AddedDependencies = resolved.Added,
-            Temporary = plan.Temporary + staging + steps.Sum(x => x.Bytes) * 3
+            Temporary = plan.Temporary + staging + steps.Sum(x => x.Stock?.Bytes ?? x.Bytes) * 3
         };
     }
 
@@ -254,6 +276,8 @@ public sealed partial class Vault
     public async Task<Setup> Provision(ChangeSet plan, string? existing, Work work)
     {
         Require(plan.Blocks.Count == 0, "请先解决预览中的问题。");
+        if (plan.RequiresNetwork) work.RequireInternet();
+        else work = work.LocalOnly();
         Disk.Space(Root, plan.Temporary);
         var ids = new Dictionary<string, string>();
         var s = plan.Proposed;
@@ -274,7 +298,8 @@ public sealed partial class Vault
             work.Report("准备 " + step.Label);
             Package item;
             if (key == ClientIntent)
-                item = step.Revision is {} client ? await BuildClient(client.Commit, step.Source, work) :
+                item = step.Revision is {} client ? await BuildClient(client.Commit, step.Source,
+                    step.BuildOnline || step.Bytes > 0 ? work : work.LocalOnly()) :
                     InstalledClient(version) ?? ImportFramework(step.Source, work);
             else if (key == ServerIntent)
             {
@@ -283,8 +308,10 @@ public sealed partial class Vault
             }
             else if (key.StartsWith(StockIntent, StringComparison.Ordinal))
             {
-                var tag = key[StockIntent.Length..];
-                item = State.Packages.Find(p => p.Kind == "server" && p.Version == tag && p.GameVersion == version) ?? await Download(tag, work);
+                item = step.PackageId != null ? State.Package(step.PackageId) :
+                    await InstallServer(step.Stock ?? throw new HubError("请重新预览。"), work);
+                Require(item.Kind == "server" && item.Version == key[StockIntent.Length..] && item.GameVersion == version &&
+                    (step.Digest == null || item.Digest == step.Digest), "服务版本已变化，请重新检查。");
             }
             else
             {
@@ -296,7 +323,7 @@ public sealed partial class Vault
                     var asset = step.Asset ?? throw new HubError("请重新预览社区 MOD。");
                     Require((asset.BundledCommit != null ? Sample(entry) == asset : entry.Repo == step.Source),
                         "请重新预览社区 MOD。");
-                    item = ImportMod(await ModArchive(entry, asset, work), work, entry);
+                    item = ImportMod(await ModArchive(entry, asset, work.LocalOnly()), work, entry);
                 }
                 Require(item.Digest == step.Digest && item.Mod?.Id == entry.Id && item.Version == entry.Version,
                     "请重新预览社区 MOD。");

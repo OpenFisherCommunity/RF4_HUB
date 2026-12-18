@@ -52,8 +52,8 @@ function plannedPack(id) {
 }
 function serverChoices(v) {
   const stock = findPack('server', v)
-  const offers = db.releases
-    .filter(r => r.gameVersion === v && !stock.some(p => p.version === r.tag))
+  const offers = orderedReleases(v)
+    .filter(r => !stock.some(p => p.version === r.tag))
     .map(r => plannedPack('@stock:' + r.tag))
   return [...servers(v).filter(p => p.kind === 'server'), ...offers, ...findPack('enhanced', v)]
 }
@@ -501,9 +501,12 @@ function editDraft() {
 function installRows(steps = []) {
   if (!steps?.length) return ''
   const size = steps.reduce((sum, p) => sum + p.bytes, 0)
+  const build = steps.some(x => x.buildOnline)
   const choose = steps.some(x => x.key === '@client' && x.action === '缺少本地组件')
   return (
-    bar(tr('确认后由 Hub 准备'), size ? tag(tr('下载约 ') + bytes(size), 'neutral') : '') +
+    bar(tr('确认后由 Hub 准备'), size ? tag(tr('下载约 ') + bytes(size), 'neutral') :
+      build ? tag(tr('构建需要联网'), 'warm') :
+        steps.some(x => x.action === '缺少本地组件' || x.stock?.kind === 'invalid') ? '' : tag(tr('下载 0 B'))) +
     group(
       steps
         .map(
@@ -512,13 +515,15 @@ function installRows(steps = []) {
               esc(nativeText(x.label)) + (x.bytes ? ' · ' + bytes(x.bytes) : ''),
               tag(nativeText(x.action), x.action === '已就绪' ? 'good' : 'warm')
             ) + (x.revision ? '<small>OFCM · '+esc(releaseName(x.revision))+'</small>' : '') +
-            (x.source ? '<small>' + esc(x.source) + '</small>' : '')
+            (x.source ? '<small>' + esc(x.source) + '</small>' : '') +
+            (x.stock?.received ? hint(tr('已接收 ') + bytes(x.stock.received) + tr('，来源支持时可续传。')) : '')
         )
         .join('')
     ) +
-    (steps.some(x => x.key === '@enhanced' && x.action !== '已就绪')
-      ? note(tr('将获取源码、运行上游测试并编译，仅选择可信版本。'),'warning') + hint(tr('首次构建需要几分钟，源码与构建依赖的下载量另计。'))
+    (build
+      ? note(tr('构建需要联网'),'warning') + hint(tr('首次构建需要几分钟，源码与构建依赖的下载量另计。'))
       : '') +
+    (steps.some(x => x.stock && !x.stock.local) ? button(tr('使用本地 ZIP'), 'draftServer', '', '', 'folder') : '') +
     (choose
       ? hint(tr('也可选择游戏对应的 BepInEx/interop 目录，Hub 将下载并校验运行库。')) + '<div class="actions">' +
         plain(tr('指定本地 ZIP'), 'componentPath', 'zip') +
@@ -615,7 +620,9 @@ async function previewSetup() {
   renderPreview(d, await post('plan', args))
 }
 function renderPreview(d, plan) {
+  if (plan.missingMod) return showListing(plan.missingMod, () => previewSetup())
   d.reviewedSetup = plan.proposed
+  d.network = !!plan.requiresNetwork
   const noChanges = d.id && !plan.client.length && !plan.server.length
   const queued = d.id && !d.queued && db.pending.some(p => p.worldId === d.id)
   const running = d.id && d.id === live.worldId
@@ -630,11 +637,12 @@ function renderPreview(d, plan) {
         : blocked
           ? plain(tr('重新检查'), 'previewDraftAgain')
           : running
-            ? hot(tr('加入等待队列'), 'queue')
-            : hot(d.id ? tr('确认应用') : tr('确认创建'), 'commitDraft')
+            ? hot(d.network ? tr('联网准备并排队') : tr('加入等待队列'), 'queue')
+            : hot(d.network ? tr('联网获取并确认') : d.id ? tr('确认应用') : tr('确认创建'), 'commitDraft')
   popup(
     tr('确认变更 · ') + d.name,
     previewBody(plan) +
+      (d.network ? note(tr('本次操作需要联网。确认后才会获取所列文件和构建依赖。'),'warning') : '') +
       modChanges(d.id ? world(d.id).setup.mods : [], plan.proposed.mods) +
       (d.id
         ? hint(tr('先创建搭配快照。撤销搭配不会回退进度。'))
@@ -652,6 +660,7 @@ function renderPreview(d, plan) {
   )
 }
 Object.assign(actions, {
+  draftServer: () => importLocalServer(() => previewSetup()),
   previewDraftAgain: previewSetup,
   componentPath: async kind => {
     const path = await pick(kind)
@@ -1413,7 +1422,7 @@ function pendingRows() {
 }
 Object.assign(actions, {
   queue: () =>
-    run('enqueue', { id: draft.id, setup: draft.reviewedSetup || draft.setup }, () => {
+    run('enqueue', { id: draft.id, setup: draft.reviewedSetup || draft.setup, network: draft.network }, () => {
       draft = null
       go('history')
     }),

@@ -11,6 +11,7 @@ public sealed partial class Vault
     internal static string EnhancedBuild => EnhancedSourceVersion + "+" + SimulatorPin[..7];
     public async Task<Package> BuildEnhanced(string sourceId, string? goExe, Work work, BuildRevision? revision = null)
     {
+        work.RequireInternet();
         var selected = revision == null ? Fallback : Revision(revision.Commit);
         var rel = State.Package(sourceId);
         Require(rel.Kind == "server" && rel.Version == selected.Stock && rel.GameVersion == selected.Game, $"请先安装社区标准版 {selected.Stock}。");

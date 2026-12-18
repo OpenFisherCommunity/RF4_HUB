@@ -64,7 +64,10 @@ const preferredBase = () =>
   db.bases.find(b => usableBase(b) && servers(b.version).length) ||
   localBase()
 const serverTitle = p => (p.kind === 'server' ? tr('纯净版 ') : tr('MOD 增强版 ')) + p.version.split('+')[0]
-const matchingRelease = version => db.releases.find(r => r.gameVersion === version)
+const serverHint = r => model.serverSources?.find(p => p.tag === r?.tag)
+const orderedReleases = version => db.releases.filter(r => r.gameVersion === version)
+  .sort((a,b) => Number(serverHint(b)?.kind === 'candidate') - Number(serverHint(a)?.kind === 'candidate'))
+const matchingRelease = version => orderedReleases(version)[0]
 const canPlayLocal = w => standalone(base(w.setup.baseId))
 const latest = () => {
   // Pins order the list. They must not hijack a deliberate selection or hide a fault.
@@ -308,6 +311,7 @@ const tasks = labels({
   dequeue: '取消等待',
   scan: '检查游戏文件',
   relinkScan: '重新定位原游戏',
+  inspectServer: '检查本地服务包',
   rescan: '重新检查目录',
   base: '导入游戏文件',
   relink: '验证原游戏目录',
@@ -380,6 +384,10 @@ async function run(action, args = {}, after = null) {
     await reload()
     dlg.close()
     wait.close()
+    // A completed import can immediately start the next local check. Do not
+    // leave its predecessor holding the job slot or writing to the new timer.
+    clearInterval(timer)
+    job = null
     draw()
     if (after) await after(result)
     else toast(title + tr(' · 已完成'))
@@ -439,8 +447,10 @@ async function run(action, args = {}, after = null) {
     )
   } finally {
     clearInterval(timer)
-    wait.close()
-    job = null
+    if (job?.id === id) {
+      wait.close()
+      job = null
+    }
   }
 }
 function ask(title, body, yes, callback, destructive = false, back) {

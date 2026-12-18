@@ -47,13 +47,22 @@ public record CommunityMod(string Id, string Name, string Author, string Repo, s
     string[] Sides, string[] Categories, string Description);
 public record ChangeSet(Setup Proposed, List<string> Client, List<string> Server, List<string> Notices,
     List<string> Blocks, long Additional, long Temporary, bool SaveRisk, List<InstallStep>? Steps = null,
-    List<string>? LoadOrder = null, List<string>? AddedDependencies = null);
+    List<string>? LoadOrder = null, List<string>? AddedDependencies = null, string? MissingMod = null)
+{
+    public bool RequiresNetwork => Steps?.Any(x => x.Bytes > 0 || x.BuildOnline) == true;
+}
 public record LiveState(string? WorldId, string Status, bool Busy, string[] Active, int[] Conflicts, string? Panel, bool Ready = false,
     DateTime? GameSince = null, bool Launching = false, bool ExclusiveGame = true, bool Lan = false);
 public record ProgressUpdate(string Stage, long Done = 0, long Total = 0, string? Item = null);
-public sealed class Work(Action<ProgressUpdate>? onProgress = null, CancellationToken token = default)
+public sealed class Work(Action<ProgressUpdate>? onProgress = null, CancellationToken token = default, bool internet = true)
 {
     public CancellationToken Token => token;
+    internal Work LocalOnly() => internet ? new(onProgress, token, false) : this;
+    internal void RequireInternet()
+    {
+        token.ThrowIfCancellationRequested();
+        Require(internet, "本地材料已变化或不完整，请重新检查后确认联网。");
+    }
     private long last;
     public void Report(string stage, long done = 0, long total = 0, string? item = null)
     {
@@ -92,6 +101,7 @@ public sealed class Library
     public string? RevisionsChecked { get; set; }
     public string? OfcmChecked { get; set; }
     public List<CommunityMod> Community { get; init; } = [];
+    public List<Vault.ModReceipt> ModReceipts { get; init; } = [];
     public Preferences Preferences { get; set; } = new();
     public string? CheckedAt
     {

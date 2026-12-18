@@ -7,6 +7,18 @@ public sealed partial class Vault
 {
     internal HttpClient ModFeed { get; init; } = Http;
     public record ModAsset(long AssetId, string Name, string Tag, long Bytes, string Sha256, string? BundledCommit = null);
+    public record ModReceipt(string Id, string Version, string Repo, ModAsset Asset);
+
+    private ModAsset? CachedMod(CommunityMod item, Work work)
+    {
+        var receipt = State.ModReceipts.Find(r => r.Id == item.Id && r.Version == item.Version && r.Repo == item.Repo);
+        if (receipt?.Asset is not { BundledCommit: null, Sha256.Length: 64 } asset ||
+            asset.Bytes is <= 0 or > ModZipBytes || !asset.Sha256.All(char.IsAsciiHexDigit)) return null;
+        var file = Disk.Child(Combine(Root, "downloads"), "mod-" + asset.Sha256 + ".zip");
+        Disk.NoLinks(file);
+        return File.Exists(file) && new FileInfo(file).Length == asset.Bytes &&
+            Disk.Transfer(file,null,asset.Name,work,"校验缓存").Sha256 == asset.Sha256 ? asset : null;
+    }
 
     // Only load pinned samples embedded by our release build. Community catalog
     // updates must never select a different version or execute a build script.
@@ -60,6 +72,7 @@ public sealed partial class Vault
         var item = Listed(id);
         if (Sample(item) is { } sample)
             return [sample];
+        work.RequireInternet();
         work.Report("查询作者发布的 ZIP");
         using var timer = CancellationTokenSource.CreateLinkedTokenSource(work.Token);
         timer.CancelAfter(TimeSpan.FromSeconds(18));
@@ -94,7 +107,15 @@ public sealed partial class Vault
     {
         var item = Listed(id);
         Require((await FindModAssets(id, work)).Contains(selected), "发布文件发生变化，请重新选择。");
-        return ImportMod(await ModArchive(item, selected, work), work, item);
+        var result = ImportMod(await ModArchive(item, selected, work), work, item);
+        if (selected.BundledCommit == null)
+        {
+            State.ModReceipts.RemoveAll(r => r.Id == id && r.Version == item.Version);
+            State.ModReceipts.Insert(0, new(id, item.Version, item.Repo, selected));
+            if (State.ModReceipts.Count > 500) State.ModReceipts.RemoveRange(500, State.ModReceipts.Count - 500);
+            Commit();
+        }
+        return result;
     }
 
     // Read the same immutable archive for dependency inspection and installation.
@@ -106,6 +127,7 @@ public sealed partial class Vault
         Disk.NoLinks(cached);
         if (File.Exists(cached) && new FileInfo(cached).Length == selected.Bytes && Disk.Sha(cached) == selected.Sha256)
             return cached;
+        if (selected.BundledCommit == null) work.RequireInternet();
         var path = ChangeExtension(cached, "part");
         Disk.NoLinks(path);
         if (File.Exists(path) && (selected.BundledCommit != null || new FileInfo(path).Length > selected.Bytes))

@@ -79,7 +79,7 @@ function preparationCards(game) {
       installed.length
         ? tr('已安装')
         : matchingRelease(version)
-          ? tr('创建时安装')
+          ? serverHint(matchingRelease(version))?.kind === 'candidate' ? tr('本地包待校验') : tr('已收录')
           : game
             ? tr('待匹配')
             : tr('等待游戏版本'),

@@ -15,6 +15,13 @@ public sealed partial class Vault
         return File.Exists(exe) ? exe : null;
     }
     private string CachedTool(Tool tool) => Disk.Child(Combine(Root,"downloads"),tool.File);
+    private bool VerifiedTool(Tool tool, Work work)
+    {
+        var path = CachedTool(tool);
+        Disk.NoLinks(path);
+        return File.Exists(path) && new FileInfo(path).Length == tool.Bytes &&
+            Disk.Transfer(path, null, tool.Name, work, "校验缓存").Sha256 == tool.Sha256;
+    }
     private async Task<string> ToolExe(Tool tool, string stage, Work work)
     {
         var zip = CachedTool(tool);

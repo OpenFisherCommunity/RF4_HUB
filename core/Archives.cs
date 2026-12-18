@@ -114,7 +114,7 @@ public sealed partial class Vault
             n += record.Bytes;
         }
     }
-    public Package ImportServer(string zip, Work work)
+    public Package ImportServer(string zip, Work work, ServerRelease? expected = null)
     {
         zip = Disk.Input(zip);
         Require(File.Exists(zip) && new FileInfo(zip).Length <= 512L << 20, "请选择社区 Windows 服务端 ZIP。");
@@ -122,6 +122,7 @@ public sealed partial class Vault
         var sha = Disk.Transfer(zip, null, "服务端完整包", work).Sha256;
         var rel = State.Releases.Find(x => x.Sha256 == sha && x.Bytes == locked.Length);
         Require(rel != null, "完整包与已收录版本不匹配。请先检查社区发布版本，再重新选择原始 ZIP。");
+        Require(expected == null || expected == rel, "服务版本已变化，请重新检查。");
         using var stage = new Stage(this);
         var extract = Combine(stage.Path, "extract");
         Archives.Unpack(zip, extract, work, serverPackage: true);

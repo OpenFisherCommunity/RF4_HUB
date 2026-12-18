@@ -129,8 +129,9 @@ function serverPage() {
   const offer = r =>
     panel(
       tr('纯净版　') + esc(r.tag) + (r === recommended ? '　' + tag(tr('推荐'), 'warm') : ''),
-      tr('适配游戏 ') + esc(r.gameVersion) + tr('　·　下载包 ') + bytes(r.bytes),
-      button(tr('下载并安装'), 'downloadAsk', r.tag, r === recommended ? 'hot' : '', 'download'),
+      tr('适配游戏 ') + esc(r.gameVersion) + tr('　·　下载包 ') + bytes(r.bytes) +
+        (serverHint(r)?.kind === 'candidate' ? '　' + tag(tr('本地包待校验'), 'neutral') : ''),
+      button(tr('检查并安装'), 'downloadAsk', r.tag, r === recommended ? 'hot' : '', 'download'),
       'camp'
     )
   const row = p =>
@@ -962,23 +963,29 @@ Object.assign(actions, {
       run('clear')
     ),
   refresh: () => run('refresh'),
-  downloadAsk: (tag, after, back) => {
+  downloadAsk: (tag, after, back) => run('inspectServer', { tag }, source => {
     const r = db.releases.find(x => x.tag === tag)
+    const done = typeof after === 'function' ? after : () => library('servers')
+    actions.offerLocalZip = () => importLocalServer(done)
+    const invalid = source.kind === 'invalid'
     ask(
       tr('安装纯净版 ') + tag,
       group(
-        line(tr('发布方'), 'OpenFisherCommunity') +
+        line(tr('发布方'), source.local ? tr('使用本地服务包') : 'GitHub · OpenFisherCommunity') +
           line(tr('客户端'), esc(r.gameVersion)) +
-          line(tr('下载'), bytes(r.bytes))
+          line(tr('下载'), source.local ? '0 B' : bytes(r.bytes))
       ) +
+        (invalid ? note(tr('本地服务包校验失败。请选择匹配的原始 ZIP 或明确选择重新下载。'),'warning') : '') +
+        (source.received ? hint(tr('已接收 ') + bytes(source.received) + tr('，来源支持时可续传。')) : '') +
         detailBox(tr('校验信息'), hint(r.name) + hint('SHA-256: ' + r.sha256)) +
-        hint(tr('将安装到资料库，已创建的环境继续使用原版本。')),
-      tr('下载并安装'),
-      () => run('download', { tag }, typeof after === 'function' ? after : () => library('servers')),
+        hint(tr('将安装到资料库，已创建的环境继续使用原版本。')) +
+        (!source.local ? button(tr('使用本地 ZIP'), 'offerLocalZip', '', '', 'folder') : ''),
+      source.local ? tr('本地安装') : invalid ? tr('重新下载并安装') : tr('下载并安装'),
+      () => run('download', { tag, sha256: source.sha256, network: !source.local }, done),
       false,
       back
     )
-  },
+  }),
   importServer: () => importLocalServer(),
   autoFramework: () => run('autoFramework', {}, () => library('framework')),
   importFramework: () => importSupport(),

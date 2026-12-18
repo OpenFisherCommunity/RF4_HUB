@@ -10,10 +10,12 @@ internal sealed partial class Offline
     {
         public long Start = -1;
         public int Count;
+        public int Lookups;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             if (request.RequestUri!.AbsolutePath.EndsWith("/releases"))
             {
+                Lookups++;
                 object Asset(int id, long size) => new { id, name = "map-1.0.zip", size, digest = "sha256:" + digest };
                 var listing = new[] { new { draft = false, tag_name = "v1.0", assets = new[] {
                     Asset(10, zip.Length), Asset(11, 1L << 30), Asset(12, (1L << 30) + 1) } } };
@@ -55,6 +57,15 @@ internal sealed partial class Offline
         Expect(feed.Start == 31 && Disk.Sha(cached) == hash && !File.Exists(part),
             "resume by digest and promote verified bytes");
         Expect(Install().Id == first.Id && feed.Count == 2, "verified MOD cache skips repeated downloads");
+        v.ReleaseItem(first.Id);
+        var setup = Prepare(v) with { KeepPureServer=true, Mods=[new(Vault.ModIntent+id)] };
+        var count = feed.Lookups;
+        var plan = v.PreviewInstall(setup,null,null,new()).GetAwaiter().GetResult();
+        Expect(plan.MissingMod==null && plan.Steps!.Any(s=>s.Asset?.Sha256==hash) && feed.Lookups==count,
+            "verified MOD receipt recovers the manifest without querying the author");
+        File.WriteAllBytes(cached, new byte[zip.Length]);
+        plan = v.PreviewInstall(setup,null,null,new()).GetAwaiter().GetResult();
+        Expect(plan.MissingMod==id && feed.Lookups==count && feed.Count==2, "tampered MOD cache requires explicit acquisition");
     }
 
     private void ModAssembly()

@@ -5,6 +5,7 @@ namespace Rf4Hub;
 public sealed class HubSession(Vault vault, Func<string, string> Chosen, string? version, bool portable, string beside)
 {
     private ScanResult? lastScan;
+    private ServerSource? serverCheck;
     private (Vault Vault,string Id,ChangeSet Plan)? preview;
     private (Vault Vault, TransferRequest Request, string Stamp)? transferPreview;
     public object Model(bool withThemes = true)
@@ -48,6 +49,7 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
             modDrift = db.Worlds.Where(vault.HasModDrift).Select(w => w.Id).ToArray(),
             diagnostics = db.Worlds.ToDictionary(w => w.Id, w => vault.Diagnostics(w.Id)),
             downloadSize = vault.DownloadSize(),
+            serverSources = db.Releases.Select(r => vault.CheckServer(r)).ToArray(),
             partials = db.Releases.Select(r => new { r.Tag, r.Bytes, received = vault.PartialSize(r) }).Where(x => x.received > 0).ToArray(),
             version
         };
@@ -67,7 +69,8 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
             if (preview is not {} p || p.Vault!=vault || p.Id!=id ||
                 JsonSerializer.Serialize(p.Plan.Proposed,Disk.Json)!=JsonSerializer.Serialize(setup,Disk.Json))
                 throw new HubError("选择已变化，请重新预览。");
-            return await vault.Provision(p.Plan,id,work);
+            preview = null;
+            return await vault.Provision(p.Plan,id,Flag("network") && p.Plan.RequiresNetwork ? work : work.LocalOnly());
         }
         switch (action)
         {
@@ -116,8 +119,16 @@ public sealed class HubSession(Vault vault, Func<string, string> Chosen, string?
                 return await vault.AcquireMod(id, Read<Vault.ModAsset>("asset"), work);
             case "community":
                 return await vault.RefreshCommunity(work);
+            case "inspectServer":
+                serverCheck = null;
+                var release = vault.State.Releases.Single(r => r.Tag == Text("tag"));
+                return serverCheck = vault.CheckServer(release, work.LocalOnly());
             case "download":
-                return await vault.Download(Text("tag"), work);
+                if (serverCheck is not {} checkedServer || checkedServer.Tag != Text("tag") ||
+                    checkedServer.Sha256 != Text("sha256")) throw new HubError("服务版本已变化，请重新检查。");
+                if (checkedServer.Kind == "invalid" && Flag("network"))
+                    checkedServer = checkedServer with { Kind = "missing" };
+                return await vault.InstallServer(checkedServer, Flag("network") ? work : work.LocalOnly());
             case "server":
                 return vault.ImportServer(Chosen(Text("path")), work);
             case "autoFramework":

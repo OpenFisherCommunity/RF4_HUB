@@ -17,6 +17,7 @@ public sealed partial class Vault
     }
     public async Task<List<ServerRelease>> Releases(Work work)
     {
+        work.RequireInternet();
         work.Report("检查社区发布版本");
         using var token = CancellationTokenSource.CreateLinkedTokenSource(work.Token);
         token.CancelAfter(TimeSpan.FromSeconds(30));
@@ -64,6 +65,7 @@ public sealed partial class Vault
     }
     public async Task<List<CommunityMod>> RefreshCommunity(Work work)
     {
+        work.RequireInternet();
         work.Report("更新社区名录");
         byte[] bytes = await Http.GetByteArrayAsync("https://raw.githubusercontent.com/OpenFisherCommunity/OFCM/main/community-mods/mods.json", work.Token);
         Require(bytes.Length < 2 << 20, "名录过大。");
@@ -135,6 +137,7 @@ public sealed partial class Vault
         long offset = File.Exists(part) ? new FileInfo(part).Length : 0;
         if (offset == rel.Bytes)
             return;
+        work.RequireInternet();
         if (offset > rel.Bytes)
             offset = 0;
         using var request = new HttpRequestMessage(HttpMethod.Get, url);

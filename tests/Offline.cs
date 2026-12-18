@@ -457,6 +457,7 @@ internal sealed partial class Offline
         try
         {
             CheckHomeSelection();
+            CheckLocalResources();
             PortraitChecks();
             using (var v = new Vault(Combine(temp, "legacy-server")))
             {

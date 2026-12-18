@@ -95,6 +95,7 @@ public sealed partial class Vault
             if (GetExtension(file) is ".zip" or ".part")
                 File.Delete(file);
         }
+        State.ModReceipts.Clear();
         Commit("清理下载缓存", "已安装内容仍然可用");
     }
 }

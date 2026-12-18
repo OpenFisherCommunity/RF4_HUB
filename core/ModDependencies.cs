@@ -2,6 +2,11 @@ namespace Rf4Hub;
 
 public sealed partial class Vault
 {
+    private sealed class MissingManifest(string id) : Exception
+    {
+        public string Id { get; } = id;
+    }
+
     // A catalog row cannot describe transitive requirements. Inspect the checksum-verified
     // ZIP in staging first, without registering it or changing any environment.
     private async Task<(Setup Setup, List<string> Added)> ResolveDependencies(Setup input, string game,
@@ -35,23 +40,14 @@ public sealed partial class Vault
                 steps.Add(new(key, entry.Name + " " + entry.Version, "已就绪", PackageId:local[0].Id, Digest:local[0].Digest));
                 return local[0].Mod!;
             }
-            try
-            {
-                var offers = await FindModAssets(entry.Id, work);
-                Require(offers.Count == 1, entry.Name + " 缺少唯一匹配的发布包，请从本地导入或取消选择。");
-                var asset = offers[0];
-                var path = await ModArchive(entry, asset, work);
-                var preview = ReadPackage(path, work, entry, key);
-                virtuals.Add(key, preview);
-                var bundled = asset.BundledCommit != null;
-                steps.Add(new(key, entry.Name + " " + entry.Version, bundled ? "提取随附示例" : "从缓存安装",
-                    0, bundled ? "Hub 随附 · " + asset.Tag : entry.Repo, asset, Digest:preview.Digest));
-                return preview.Mod!;
-            }
-            catch (Exception e) when ((e is HttpRequestException or TaskCanceledException) && !work.Token.IsCancellationRequested)
-            {
-                throw new HubError(entry.Name + " 发布信息暂不可用，请重试或导入本地包。");
-            }
+            var asset = Sample(entry) ?? CachedMod(entry, work) ?? throw new MissingManifest(entry.Id);
+            var path = await ModArchive(entry, asset, work.LocalOnly());
+            var preview = ReadPackage(path, work, entry, key);
+            virtuals.Add(key, preview);
+            var bundled = asset.BundledCommit != null;
+            steps.Add(new(key, entry.Name + " " + entry.Version, bundled ? "提取随附示例" : "从缓存安装",
+                0, bundled ? "Hub 随附 · " + asset.Tag : entry.Repo, asset, Digest:preview.Digest));
+            return preview.Mod!;
         }
 
         bool client = false, server = false;
