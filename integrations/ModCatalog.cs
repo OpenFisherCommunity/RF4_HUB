@@ -27,7 +27,7 @@ public sealed partial class Vault
     {
         var results = new Dictionary<string, ModAsset>();
         var assembly = typeof(Vault).Assembly;
-        foreach (var key in new[] { "community.ofcm.remote-shop-1.0.0", "community.ofcm.map-teleport-1.0.0", "community.ofcm.skip-intro-1.3.1", PortraitId + "-1.0.0" })
+        foreach (var key in new[] { "community.ofcm.remote-shop-1.0.1", "community.ofcm.map-teleport-1.0.1", "community.ofcm.skip-intro-1.3.1", PortraitId + "-1.0.0" })
         {
             var file = key + ".zip";
             using var stream = assembly.GetManifestResourceStream("Samples." + file);

@@ -1,0 +1,367 @@
+diff --git a/client/samples/Rf4.Ofcm.MapTeleportSample/MapClickHook.cs b/client/samples/Rf4.Ofcm.MapTeleportSample/MapClickHook.cs
+index 1a966b8..8c8f6d2 100644
+--- a/client/samples/Rf4.Ofcm.MapTeleportSample/MapClickHook.cs
++++ b/client/samples/Rf4.Ofcm.MapTeleportSample/MapClickHook.cs
+@@ -81,6 +81,13 @@ public sealed class MapClickHook
+         _context.Ui.Notify("地图点击传送未启用：运行 !tp-probe 探测后在 settings 钉名，或改用 !tp 命令", 10);
+     }
+ 
++    internal void ResetHover()
++    {
++        _lastConverted = null;
++        _lastLabelScanAt = float.NegativeInfinity;
++        _labelScanFailed = false;
++    }
++
+     public void Uninstall()
+     {
+         if (!Installed)
+@@ -263,7 +270,7 @@ public sealed class MapClickHook
+         {
+             return ctor.Invoke(new object[] { x, y });
+         }
+-        var vector = Activator.CreateInstance(vectorType);
++        var vector = Activator.CreateInstance(vectorType) ?? throw new InvalidOperationException($"无法创建 {vectorType.Name}");
+         foreach (var (name, value) in new[] { ("x", x), ("y", y) })
+         {
+             vectorType.GetField(name)?.SetValue(vector, value);
+diff --git a/client/samples/Rf4.Ofcm.MapTeleportSample/MapTeleportMod.cs b/client/samples/Rf4.Ofcm.MapTeleportSample/MapTeleportMod.cs
+index d763b9f..19c42b0 100644
+--- a/client/samples/Rf4.Ofcm.MapTeleportSample/MapTeleportMod.cs
++++ b/client/samples/Rf4.Ofcm.MapTeleportSample/MapTeleportMod.cs
+@@ -24,6 +24,28 @@ public sealed class MapTeleportMod : Rf4ModBase
+     private MapClickHook? _clickHook;
+     private readonly Dictionary<string, (double X, double Y, double Z)> _bookmarks =
+         new(StringComparer.OrdinalIgnoreCase);
++    private bool _inSession;
++    private int _visit;
++
++    private void ResetVisit()
++    {
++        _visit++;
++        _bookmarks.Clear();
++        _clickHook?.ResetHover();
++    }
++
++    public override void OnSessionStarted(ISessionContext session)
++    {
++        ResetVisit();
++        _inSession = session.IsPrivateServer;
++        if (_inSession) _clickHook?.TryInstall();
++    }
++
++    public override void OnSessionEnded(ISessionContext session)
++    {
++        _inSession = false;
++        ResetVisit();
++    }
+ 
+     public override void OnLoad(IModContext context)
+     {
+@@ -34,17 +56,22 @@ public sealed class MapTeleportMod : Rf4ModBase
+             description: "OFCM map teleport: save/current-position bookmarks and paper-map click teleport.",
+             usage: "!tp save <名字> · !tp <名字> · !tp list · !tp del <名字>");
+         _clickHook = new MapClickHook(context, OnWorldClicked);
+-        _clickHook.TryInstall();
++        context.Events.Subscribe<SceneChangedEvent>(_ => ResetVisit());
++        context.Chat.Register("tp-probe", _ =>
++        {
++            MapClickHook.RunProbe(context);
++            return ChatCommandResult.HandledLocal();
++        }, description: "List available paper map widgets.");
+         context.Logger.Info("Map teleport sample loaded (Fisher.oaihfdcbafc placement).");
+     }
+ 
+     public override void OnShutdown()
+     {
++        _inSession = false;
++        ResetVisit();
+         _clickHook?.Uninstall();
+-        if (_context is not null)
+-        {
+-            _context.Logger.Info("Map teleport sample shutting down.");
+-        }
++        _clickHook = null;
++        _context = null;
+     }
+ 
+     // ---- 聊天命令（主线程同步段：位置写入在这里直接执行）----
+@@ -55,6 +82,8 @@ public sealed class MapTeleportMod : Rf4ModBase
+         {
+             return ChatCommandResult.NotHandled;
+         }
++        if (!_inSession)
++            return ChatCommandResult.HandledLocal("请先进入单机水域，再使用地图传送。");
+         var args = command.Arguments;
+         if (args.Count == 0 || args[0].Equals("list", StringComparison.OrdinalIgnoreCase))
+         {
+@@ -103,7 +132,8 @@ public sealed class MapTeleportMod : Rf4ModBase
+ 
+     private ChatCommandResult SaveBookmark(string name)
+     {
+-        var current = PlayerPositionWriter.ReadCurrentPosition(_context!, out var error);
++        if (_context is null) return ChatCommandResult.NotHandled;
++        var current = PlayerPositionWriter.ReadCurrentPosition(_context, out var error);
+         if (current is null)
+         {
+             _context.Logger.Warn($"读取当前位置失败: {error}");
+@@ -131,10 +161,8 @@ public sealed class MapTeleportMod : Rf4ModBase
+ 
+     private void OnWorldClicked(double mapX, double mapZ)
+     {
+-        if (_context is null)
+-        {
+-            return;
+-        }
++        if (!_inSession || _context is null) return;
++        var visit = _visit;
+         // 地图坐标 → 物理（世界）坐标换算：物理 (x, z) 在地图上显示为
+         // (x/5, z/5)——实测传送物理 (-25, 30) 时小地图显示 "-5:06"，
+         // 实测点 (90, 116) 落地物理 (450, 580) 后显示 "90:116"，两例一致：
+@@ -148,6 +176,7 @@ public sealed class MapTeleportMod : Rf4ModBase
+             $"传送到点击位置？\n地图 ({mapX:F0}, {mapZ:F0}) → 世界 ({worldX:F1}, {worldZ:F1})",
+             () =>
+             {
++                if (!_inSession || _visit != visit || _context is null) return;
+                 // 落地高度 = max(当前高度, 目标地形高度 + 0.5)：
+                 //   - 传到高处：站在目标地面之上；
+                 //   - 传到低处/水面：悬空（不拒绝任何位置，游戏允许悬停）；
+diff --git a/client/samples/Rf4.Ofcm.MapTeleportSample/PlayerPositionWriter.cs b/client/samples/Rf4.Ofcm.MapTeleportSample/PlayerPositionWriter.cs
+index 0670727..e8c7cb8 100644
+--- a/client/samples/Rf4.Ofcm.MapTeleportSample/PlayerPositionWriter.cs
++++ b/client/samples/Rf4.Ofcm.MapTeleportSample/PlayerPositionWriter.cs
+@@ -123,7 +123,7 @@ public static class PlayerPositionWriter
+         {
+             return ctor.Invoke(new object[] { x, y, z });
+         }
+-        var vector = Activator.CreateInstance(vectorType);
++        var vector = Activator.CreateInstance(vectorType) ?? throw new InvalidOperationException($"无法创建 {vectorType.Name}");
+         foreach (var (name, value) in new[] { ("x", x), ("y", y), ("z", z) })
+         {
+             vectorType.GetField(name)?.SetValue(vector, value);
+@@ -206,7 +206,7 @@ public static class PlayerPositionWriter
+         {
+             return ctor.Invoke(new object[] { (float)x, (float)y, (float)z });
+         }
+-        var vector = Activator.CreateInstance(vectorType);
++        var vector = Activator.CreateInstance(vectorType) ?? throw new InvalidOperationException($"无法创建 {vectorType.Name}");
+         foreach (var (name, value) in new[]
+                  {
+                      ("x", (float)x), ("y", (float)y), ("z", (float)z)
+diff --git a/client/samples/Rf4.Ofcm.MapTeleportSample/mod.json b/client/samples/Rf4.Ofcm.MapTeleportSample/mod.json
+index b61330c..a777f6f 100644
+--- a/client/samples/Rf4.Ofcm.MapTeleportSample/mod.json
++++ b/client/samples/Rf4.Ofcm.MapTeleportSample/mod.json
+@@ -1,9 +1,9 @@
+ {
+   "id": "community.ofcm.map-teleport",
+   "name": "OFCM Map Teleport Sample",
+-  "version": "1.0.0",
++  "version": "1.0.1",
+   "apiVersion": "0.8.0",
+-  "gameVersion": "*",
++  "gameVersion": "4.0.25034",
+   "scope": "player",
+   "enabled": true,
+   "dependencies": [],
+@@ -17,6 +17,7 @@
+       "content/maps.json"
+     ],
+     "capabilities": [
++      "chat.commands",
+       "content.maps",
+       "ui.native-panels"
+     ],
+@@ -39,6 +40,6 @@
+     "clickTypeName": "RF4.Client.UI.RUIPaperMapWidget",
+     "clickMethodName": "ogigapphnhg",
+     "playerTypeName": "",
+-    "debug": "true"
++    "debug": "false"
+   }
+ }
+\ No newline at end of file
+diff --git a/client/samples/Rf4.Ofcm.RemoteShopSample/RemoteShopMod.cs b/client/samples/Rf4.Ofcm.RemoteShopSample/RemoteShopMod.cs
+index 816d5d8..844157d 100644
+--- a/client/samples/Rf4.Ofcm.RemoteShopSample/RemoteShopMod.cs
++++ b/client/samples/Rf4.Ofcm.RemoteShopSample/RemoteShopMod.cs
+@@ -7,21 +7,14 @@ namespace Rf4.Ofcm.RemoteShopSample;
+ // 完整链路（全部走 OFCM 内建路径，本 mod 不含 sidecar）：
+ //   1. `!shop` → 客户端 RPC `ofcm.shop.open {shopId}`（需要 content.items 能力）；
+ //   2. gateway 校验商店归属（mod 只能打开自己声明的内容）并回推 SSE `ofcm.shop.open`；
+-//   3. 客户端宿主优先尝试 `data.nativePanel` 指向的原生商店页面（玩家在商店所在
+-//      场景时复用游戏 UI），否则弹出 OFCM 兜底商店面板——任何场景都可用，这就是
+-//      "远程"的含义；
+-//   4. 面板上的购买按钮 → `ofcm.shop.buy` → 隧道 → 服务端
+-//      `PurchaseOfcmShopItem` 在单个事务内完成扣款与入包，客户端绝不自报结果。
+-//
+-// 商店与物品内容声明在 server/content/shop.json：服务端安装本 mod 后由
+-// ofcmstore.InstallPackage 落库（ofcm_shop / ofcm_item_definition）。客户端
+-// content/items.json 提供同一批物品的注入定义，让买到的物品在背包里正确显示。
+-// 两端内容 ID 必须一致（community.ofcm.remote-shop.*）。
++//   3. 使用 OFCM 商店面板显示本包货架，避免打开场景里的原版商店。
++//   4. ofcm.shop.buy 由服务端扣款并入包。两端共用 content/items.json。
+ public sealed class RemoteShopMod : Rf4ModBase
+ {
+     public const string ShopId = "community.ofcm.remote-shop.main";
+ 
+     private IModContext? _context;
++    private CancellationTokenSource? _session;
+ 
+     public override void OnLoad(IModContext context)
+     {
+@@ -31,7 +24,9 @@ public sealed class RemoteShopMod : Rf4ModBase
+             "shop",
+             command =>
+             {
+-                _ = OpenShopAsync(context);
++                if (_session is null)
++                    return ChatCommandResult.HandledLocal("请先进入单机水域，再打开远程商店。");
++                _ = OpenShopAsync(context, _session.Token);
+                 return ChatCommandResult.HandledLocal("Remote shop requested…");
+             },
+             description: "Open the OFCM remote shop from anywhere.",
+@@ -39,21 +34,35 @@ public sealed class RemoteShopMod : Rf4ModBase
+         context.Logger.Info("Remote shop sample loaded. Use !shop anywhere to open the shop.");
+     }
+ 
++    public override void OnSessionStarted(ISessionContext session)
++    {
++        EndSession();
++        if (session.IsPrivateServer) _session = new CancellationTokenSource();
++    }
++
++    public override void OnSessionEnded(ISessionContext session) => EndSession();
++
++    private void EndSession()
++    {
++        var previous = _session;
++        _session = null;
++        if (previous is null) return;
++        try { previous.Cancel(); }
++        finally { previous.Dispose(); }
++    }
++
+     public override void OnShutdown()
+     {
+-        if (_context is not null)
+-        {
+-            _context.Logger.Info("Remote shop sample shutting down.");
+-        }
++        _context = null;
++        EndSession();
+     }
+ 
+     private void OnShopOpened(ShopOpenRequestedEvent evt)
+     {
+-        if (_context is null)
++        if (_context is null || _session is null)
+         {
+             return;
+         }
+-        _context.Logger.Info($"Server opened shop {evt.ShopId}.");
+         if (!string.Equals(evt.ShopId, ShopId, StringComparison.Ordinal))
+         {
+             return;
+@@ -61,13 +70,14 @@ public sealed class RemoteShopMod : Rf4ModBase
+         _context.Ui.Notify("OFCM 远程商店已打开，可直接购买。", 4);
+     }
+ 
+-    private static async Task OpenShopAsync(IModContext context)
++    private static async Task OpenShopAsync(IModContext context, CancellationToken token)
+     {
+         try
+         {
+             var result = await context.Rpc.CallAsync(
+                 "ofcm.shop.open",
+-                $$"""{"shopId":"{{ShopId}}"}""");
++                $$"""{"shopId":"{{ShopId}}"}""", token);
++            if (token.IsCancellationRequested) return;
+             if (!result.Ok)
+             {
+                 context.Logger.Warn($"Remote shop open failed: {result.Error}");
+@@ -76,6 +86,7 @@ public sealed class RemoteShopMod : Rf4ModBase
+         }
+         catch (Exception ex)
+         {
++            if (token.IsCancellationRequested) return;
+             context.Logger.Warn($"Remote shop open error: {ex.Message}");
+             context.Ui.Notify("远程商店不可用（未完成内容协商？）", 6);
+         }
+diff --git a/client/samples/Rf4.Ofcm.RemoteShopSample/mod.json b/client/samples/Rf4.Ofcm.RemoteShopSample/mod.json
+index f70e733..826b087 100644
+--- a/client/samples/Rf4.Ofcm.RemoteShopSample/mod.json
++++ b/client/samples/Rf4.Ofcm.RemoteShopSample/mod.json
+@@ -1,9 +1,9 @@
+ {
+   "id": "community.ofcm.remote-shop",
+   "name": "OFCM Remote Shop Sample",
+-  "version": "1.0.0",
++  "version": "1.0.1",
+   "apiVersion": "0.8.0",
+-  "gameVersion": "*",
++  "gameVersion": "4.0.25034",
+   "scope": "player",
+   "enabled": true,
+   "dependencies": [],
+@@ -14,7 +14,7 @@
+     "entry": "Rf4.Ofcm.RemoteShopSample.dll",
+     "entryType": "Rf4.Ofcm.RemoteShopSample.RemoteShopMod",
+     "contentFiles": ["content/items.json"],
+-    "capabilities": ["content.items", "ui.native-panels"],
++    "capabilities": ["content.items", "chat.commands"],
+     "hooks": []
+   },
+   "server": {
+@@ -23,7 +23,7 @@
+     "runtime": "none",
+     "protocol": "ofcm.mod.v1",
+     "entry": "",
+-    "contentFiles": ["server/content/shop.json"],
++    "contentFiles": ["content/items.json", "server/content/shop.json"],
+     "capabilities": ["content.items"]
+   },
+   "settings": {}
+diff --git a/client/samples/Rf4.Ofcm.RemoteShopSample/server/content/shop.json b/client/samples/Rf4.Ofcm.RemoteShopSample/server/content/shop.json
+index 8d3f883..848331f 100644
+--- a/client/samples/Rf4.Ofcm.RemoteShopSample/server/content/shop.json
++++ b/client/samples/Rf4.Ofcm.RemoteShopSample/server/content/shop.json
+@@ -1,38 +1,10 @@
+ {
+   "content": [
+-    {
+-      "id": "community.ofcm.remote-shop.float_red",
+-      "kind": "item",
+-      "systemId": "ofcm_remote_float_red",
+-      "displayName": "OFCM Remote Float · Red",
+-      "categoryId": 28,
+-      "numericId": 160101,
+-      "configType": "njfihkpgdkn"
+-    },
+-    {
+-      "id": "community.ofcm.remote-shop.float_green",
+-      "kind": "item",
+-      "systemId": "ofcm_remote_float_green",
+-      "displayName": "OFCM Remote Float · Green",
+-      "categoryId": 28,
+-      "numericId": 160102,
+-      "configType": "njfihkpgdkn"
+-    },
+-    {
+-      "id": "community.ofcm.remote-shop.float_blue",
+-      "kind": "item",
+-      "systemId": "ofcm_remote_float_blue",
+-      "displayName": "OFCM Remote Float · Blue",
+-      "categoryId": 28,
+-      "numericId": 160103,
+-      "configType": "njfihkpgdkn"
+-    },
+     {
+       "id": "community.ofcm.remote-shop.main",
+       "kind": "shop",
+       "displayName": "OFCM Remote Shop",
+       "data": {
+-        "nativePanel": { "kind": "shop", "gameObjectId": "fishing_store_01" },
+         "items": [
+           {
+             "id": "ofcm_remote_float_red",

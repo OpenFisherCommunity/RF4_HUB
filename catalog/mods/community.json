@@ -19,7 +19,7 @@
     "name": "OFCM Remote Shop Sample",
     "author": "OFCM Team",
     "repo": "https://github.com/OpenFisherCommunity/OFCM",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "apiVersion": "0.8.0",
     "sides": [
       "client",
@@ -35,7 +35,7 @@
     "name": "OFCM Map Teleport Sample",
     "author": "OFCM Team",
     "repo": "https://github.com/OpenFisherCommunity/OFCM",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "apiVersion": "0.8.0",
     "sides": [
       "client",
@@ -77,5 +77,23 @@
       "tool"
     ],
     "description": "按 F8 查看离线场景、组件与类型信息。"
+  },
+  {
+    "id": "fieldlab.qingyu",
+    "name": "威海 · 青屿湾",
+    "author": "PrivateLiang",
+    "repo": "https://github.com/PrivateLiang/rf4-qingyu-bay",
+    "version": "0.7.0",
+    "apiVersion": "0.9.0",
+    "sides": [
+      "client",
+      "server-content"
+    ],
+    "categories": [
+      "map",
+      "content",
+      "shop"
+    ],
+    "description": "单机独立海钓水域：13 处钓区、18 种新鱼、8 种原有鱼及港口商店、车船；需 RF4 4.0.25034 和 OFCM 0.9.0 双端。"
   }
 ]

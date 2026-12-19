@@ -29,6 +29,11 @@ if ($extracted.Parent.FullName -ne $stage -or ($extracted.Attributes -band [IO.F
     throw 'Unexpected sample directory'
 }
 $src = (Rename-Item -LiteralPath $extracted.FullName -NewName 'src' -PassThru).FullName
+# Only patch the verified archive until the pinned upstream includes samples 1.0.1.
+$patch = Join-Path $PSScriptRoot 'samples-1.0.1.patch'
+$relative = [IO.Path]::GetRelativePath($repo, $src).Replace('\', '/')
+git -C $repo apply --directory=$relative --whitespace=nowarn $patch
+if ($LASTEXITCODE) { throw 'Sample patch does not match the verified OFCM source' }
 $spec = [ordered]@{
     RemoteShopSample = 'community.ofcm.remote-shop'
     MapTeleportSample = 'community.ofcm.map-teleport'
@@ -61,7 +66,7 @@ try {
         try {
             $files = @('mod.json', $mod.client.entry) + @($mod.client.contentFiles)
             if ($mod.server.enabled) { $files += @($mod.server.contentFiles) }
-            foreach ($file in $files) {
+            foreach ($file in ($files | Select-Object -Unique)) {
                 if ($file -cne $mod.client.entry -and $file -cne 'mod.json' -and
                     $file -cnotmatch '^(server/)?content/[\w-]+\.json$') { throw "Unexpected asset: $file" }
                 $item = $zip.CreateEntry($file)

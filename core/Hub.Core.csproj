@@ -10,8 +10,8 @@
     <PackageReference Include="YamlDotNet" Version="18.1.1" />
     <!-- A clean development checkout can omit samples. A prepared or packaged build needs all four. -->
     <EmbeddedResource Condition="'$(RequireBundledSamples)' == 'true' Or Exists('$(SamplesDir)/OFCM-license.txt')"
-        Include="$(SamplesDir)/community.ofcm.remote-shop-1.0.0.zip;
-                 $(SamplesDir)/community.ofcm.map-teleport-1.0.0.zip;
+        Include="$(SamplesDir)/community.ofcm.remote-shop-1.0.1.zip;
+                 $(SamplesDir)/community.ofcm.map-teleport-1.0.1.zip;
                  $(SamplesDir)/community.ofcm.skip-intro-1.3.1.zip;
                  $(SamplesDir)/community.rf4hub.local-portrait-1.0.0.zip"
         LogicalName="Samples.%(Filename)%(Extension)" />
