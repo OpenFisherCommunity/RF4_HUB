@@ -160,13 +160,13 @@ func TestDialogLanguageDropdownSelectPersists(t *testing.T) {
 
 	// 验证展开下拉菜单后 layout 选项与非空区域无误
 	l := d.layout(dialogWidth, dialogHeight)
-	if l.langMenu.W <= 0 || l.langMenu.H <= 0 || len(l.langOptions) != 4 || len(l.langOptions) != len(joini18n.Supported()) {
+	if l.langMenu.W <= 0 || l.langMenu.H <= 0 || len(l.langOptions) != 5 || len(l.langOptions) != len(joini18n.Supported()) {
 		t.Fatalf("invalid language dropdown geometry: menu=%+v opts=%d", l.langMenu, len(l.langOptions))
 	}
 
 	// 验证启动台底部常驻提示文案在非中文语言下已正确翻译
 	const noteSrc = "服务器地址可填本机、局域网或公网；密码只用于本次登录，不落盘。"
-	for _, lang := range []string{"en", "fr", "ru"} {
+	for _, lang := range []string{"en", "fr", "ru", "pt"} {
 		setJoinLanguage(lang)
 		for _, src := range []string{noteSrc, lanUsageDisclaimer} {
 			got := joinText(src)
@@ -245,6 +245,10 @@ func TestSystemJoinLanguageDetectsWindowsLanguageAndDefaultsToZH(t *testing.T) {
 	if got := systemJoinLanguage(); got != "zh" {
 		t.Fatalf("unmatched localeName=es-ES -> systemJoinLanguage()=%q, want zh", got)
 	}
+	mockWindowsLanguageForTest(t, "", 0, "pt-BR")
+	if got := systemJoinLanguage(); got != "pt" {
+		t.Fatalf("localeName=pt-BR -> systemJoinLanguage()=%q, want pt", got)
+	}
 }
 
 func TestSystemGameRegionMatchesWindowsLanguageAndDefaultsToCN(t *testing.T) {
@@ -267,7 +271,7 @@ func TestSystemGameRegionMatchesWindowsLanguageAndDefaultsToCN(t *testing.T) {
 		{"pl-PL", "PL"},
 		{"ko-KR", "KR"},
 		{"es-ES", "ES"},
-		{"pt-BR", "PT"},
+		{"pt-BR", "EN"},
 		{"it-IT", "IT"},
 		{"ar-SA", "CN"},
 		{"sv-SE", "CN"},
@@ -406,6 +410,7 @@ func TestSelectLanguageUpdatesLaunchRegionAndPersists(t *testing.T) {
 		{"fr", "FR"},
 		{"ru", "RU"},
 		{"zh", "CN"},
+		{"pt", "EN"},
 	}
 	for _, tc := range cases {
 		d.selectLanguage(tc.lang)

@@ -19,6 +19,7 @@ var supported = []Language{
 	{Code: "en", Native: "English"},
 	{Code: "fr", Native: "Français"},
 	{Code: "ru", Native: "Русский"},
+	{Code: "pt", Native: "Português (Brasil)"},
 }
 
 // Supported returns the languages shared with the launcher control panel.
@@ -74,6 +75,8 @@ func Normalize(tag string) string {
 		return "fr"
 	case "ru":
 		return "ru"
+	case "pt":
+		return "pt"
 	default:
 		return ""
 	}
@@ -120,6 +123,7 @@ type translation struct {
 	En string
 	Fr string
 	Ru string
+	Pt string
 }
 
 // Text translates a complete user-facing string. The Chinese source is the key
@@ -175,6 +179,8 @@ func (t translation) forLanguage(lang, fallback string) string {
 		value = t.Fr
 	case "ru":
 		value = t.Ru
+	case "pt":
+		value = t.Pt
 	}
 	if value == "" && lang != "en" {
 		value = t.En
@@ -208,6 +214,7 @@ func init() {
 				En: "Signed in · ${1}",
 				Fr: "Connecté · ${1}",
 				Ru: "Вход выполнен · ${1}",
+				Pt: "Conectado · ${1}",
 			},
 		},
 		{
@@ -216,12 +223,14 @@ func init() {
 				En: "Built-in config · ${1}",
 				Fr: "Config intégrée · ${1}",
 				Ru: "Встроенная конфигурация · ${1}",
+				Pt: "Configuração interna · ${1}",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "Built-in config · ${1}",
 					Fr: "Config intégrée · ${1}",
 					Ru: "Встроенная конфигурация · ${1}",
+					Pt: "Configuração interna · ${1}",
 				}.forLanguage(lang, match[0])
 				return strings.ReplaceAll(t, "${1}", Text(lang, match[1]))
 			},
@@ -232,6 +241,7 @@ func init() {
 				En: "Selected and saved: ${1}",
 				Fr: "Sélectionné et enregistré : ${1}",
 				Ru: "Выбрано и сохранено: ${1}",
+				Pt: "Selecionado e salvo: ${1}",
 			},
 		},
 		{
@@ -240,6 +250,7 @@ func init() {
 				En: "Detected game directory: ${1}",
 				Fr: "Dossier du jeu détecté : ${1}",
 				Ru: "Папка игры найдена: ${1}",
+				Pt: "Pasta do jogo detectada: ${1}",
 			},
 		},
 		{
@@ -248,6 +259,7 @@ func init() {
 				En: "Failed to save configuration: ${1}",
 				Fr: "Échec de l’enregistrement de la configuration : ${1}",
 				Ru: "Не удалось сохранить конфигурацию: ${1}",
+				Pt: "Falha ao salvar a configuração: ${1}",
 			},
 		},
 		{
@@ -256,12 +268,14 @@ func init() {
 				En: "Sign-in failed: ${1}. A valid local session was used; you can start the game.",
 				Fr: "Connexion impossible : ${1}. Une session locale valide a été utilisée ; vous pouvez lancer le jeu.",
 				Ru: "Не удалось войти: ${1}. Использован действующий локальный сеанс; игру можно запустить.",
+				Pt: "Falha no login: ${1}. Uma sessão local válida foi usada; você pode iniciar o jogo.",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "Sign-in failed: ${1}. A valid local session was used; you can start the game.",
 					Fr: "Connexion impossible : ${1}. Une session locale valide a été utilisée ; vous pouvez lancer le jeu.",
 					Ru: "Не удалось войти: ${1}. Использован действующий локальный сеанс; игру можно запустить.",
+					Pt: "Falha no login: ${1}. Uma sessão local válida foi usada; você pode iniciar o jogo.",
 				}.forLanguage(lang, match[0])
 				return strings.ReplaceAll(t, "${1}", Text(lang, match[1]))
 			},
@@ -272,12 +286,14 @@ func init() {
 				En: "Failed to resolve server configuration: ${1}",
 				Fr: "Échec de la résolution de la configuration serveur : ${1}",
 				Ru: "Не удалось определить конфигурацию сервера: ${1}",
+				Pt: "Falha ao resolver a configuração do servidor: ${1}",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "Failed to resolve server configuration: ${1}",
 					Fr: "Échec de la résolution de la configuration serveur : ${1}",
 					Ru: "Не удалось определить конфигурацию сервера: ${1}",
+					Pt: "Falha ao resolver a configuração do servidor: ${1}",
 				}.forLanguage(lang, match[0])
 				return strings.ReplaceAll(t, "${1}", Text(lang, match[1]))
 			},
@@ -288,6 +304,7 @@ func init() {
 				En: "Game directory does not exist or is inaccessible (network/offline drives may time out): ${1}",
 				Fr: "Le dossier du jeu est introuvable ou inaccessible (les lecteurs réseau/hors ligne peuvent expirer) : ${1}",
 				Ru: "Папка игры не существует или недоступна (сетевые/автономные диски могут не отвечать): ${1}",
+				Pt: "A pasta do jogo não existe ou está inacessível (unidades de rede/offline podem expirar): ${1}",
 			},
 		},
 		{
@@ -296,6 +313,7 @@ func init() {
 				En: "rf4_x64.exe was not found in the directory: ${1}",
 				Fr: "rf4_x64.exe est absent du dossier : ${1}",
 				Ru: "В папке нет rf4_x64.exe: ${1}",
+				Pt: "rf4_x64.exe não foi encontrado na pasta: ${1}",
 			},
 		},
 		{
@@ -304,6 +322,7 @@ func init() {
 				En: "Failed to create the server settings window: ${1}",
 				Fr: "Échec de la création de la fenêtre de configuration serveur : ${1}",
 				Ru: "Не удалось создать окно настроек сервера: ${1}",
+				Pt: "Falha ao criar a janela de configuração do servidor: ${1}",
 			},
 		},
 		{
@@ -312,6 +331,7 @@ func init() {
 				En: "The program encountered an error: ${1}",
 				Fr: "Le programme a rencontré une erreur : ${1}",
 				Ru: "В программе произошла ошибка: ${1}",
+				Pt: "O programa encontrou um erro: ${1}",
 			},
 		},
 		{
@@ -320,12 +340,14 @@ func init() {
 				En: "Fixed ${1}; partially failed: ${2}",
 				Fr: "Corrigé : ${1} ; échecs partiels : ${2}",
 				Ru: "Исправлено: ${1}; частичные ошибки: ${2}",
+				Pt: "Corrigido ${1}; falhou em parte: ${2}",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "Fixed ${1}; partially failed: ${2}",
 					Fr: "Corrigé : ${1} ; échecs partiels : ${2}",
 					Ru: "Исправлено: ${1}; частичные ошибки: ${2}",
+					Pt: "Corrigido ${1}; falhou em parte: ${2}",
 				}.forLanguage(lang, match[0])
 				t = strings.ReplaceAll(t, "${1}", translateJoinedList(lang, match[1], "、", ", "))
 				return strings.ReplaceAll(t, "${2}", translateJoinedList(lang, match[2], "；", "; "))
@@ -337,12 +359,14 @@ func init() {
 				En: "Repair failed: ${1}",
 				Fr: "Échec de la réparation : ${1}",
 				Ru: "Не удалось исправить: ${1}",
+				Pt: "Falha no reparo: ${1}",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "Repair failed: ${1}",
 					Fr: "Échec de la réparation : ${1}",
 					Ru: "Не удалось исправить: ${1}",
+					Pt: "Falha no reparo: ${1}",
 				}.forLanguage(lang, match[0])
 				return strings.ReplaceAll(t, "${1}", translateJoinedList(lang, match[1], "；", "; "))
 			},
@@ -353,12 +377,14 @@ func init() {
 				En: "Repaired automatically: ${1}",
 				Fr: "Réparé automatiquement : ${1}",
 				Ru: "Исправлено автоматически: ${1}",
+				Pt: "Reparado automaticamente: ${1}",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "Repaired automatically: ${1}",
 					Fr: "Réparé automatiquement : ${1}",
 					Ru: "Исправлено автоматически: ${1}",
+					Pt: "Reparado automaticamente: ${1}",
 				}.forLanguage(lang, match[0])
 				return strings.ReplaceAll(t, "${1}", translateJoinedList(lang, match[1], "、", ", "))
 			},
@@ -369,6 +395,7 @@ func init() {
 				En: "Could not resolve ${1}. Check the server address.",
 				Fr: "Impossible de résoudre ${1}. Vérifiez l’adresse du serveur.",
 				Ru: "Не удалось разрешить ${1}. Проверьте адрес сервера.",
+				Pt: "Não foi possível resolver ${1}. Confira o endereço do servidor.",
 			},
 		},
 		{
@@ -377,6 +404,7 @@ func init() {
 				En: "Cannot connect to the local server at ${1}. Make sure the local server is running.",
 				Fr: "Impossible de joindre le serveur local à ${1}. Vérifiez que le serveur local est démarré.",
 				Ru: "Не удалось подключиться к локальному серверу ${1}. Убедитесь, что локальный сервер запущен.",
+				Pt: "Não foi possível conectar ao servidor local em ${1}. Confirme que o servidor local está em execução.",
 			},
 		},
 		{
@@ -385,6 +413,7 @@ func init() {
 				En: "Cannot connect to the LAN server at ${1}. Make sure the host server is running and firewall allows the port.",
 				Fr: "Impossible de joindre le serveur LAN à ${1}. Vérifiez que le serveur hôte fonctionne et que le pare-feu autorise le port.",
 				Ru: "Не удалось подключиться к серверу LAN ${1}. Убедитесь, что сервер запущен и порт открыт в брандмауэре.",
+				Pt: "Não foi possível conectar ao servidor LAN em ${1}. Confirme que o servidor do anfitrião está ligado e que o firewall libera a porta.",
 			},
 		},
 		{
@@ -393,6 +422,7 @@ func init() {
 				En: "Connected to the local server at ${1} (${2} ms)",
 				Fr: "Serveur local ${1} joignable (${2} ms)",
 				Ru: "Подключение к локальному серверу ${1} установлено (${2} мс)",
+				Pt: "Conectado ao servidor local em ${1} (${2} ms)",
 			},
 		},
 		{
@@ -401,6 +431,7 @@ func init() {
 				En: "Connected to the LAN server at ${1} (${2} ms)",
 				Fr: "Serveur LAN ${1} joignable (${2} ms)",
 				Ru: "Подключение к серверу LAN ${1} установлено (${2} мс)",
+				Pt: "Conectado ao servidor LAN em ${1} (${2} ms)",
 			},
 		},
 		{
@@ -409,6 +440,7 @@ func init() {
 				En: "Hosts is configured, but system DNS still resolves to ${1} (DNS cache can be refreshed automatically)",
 				Fr: "Hosts est configuré, mais le DNS système résout encore ${1} (le cache DNS peut être actualisé automatiquement)",
 				Ru: "Hosts настроен, но системный DNS всё ещё разрешает ${1} (кэш DNS можно обновить автоматически)",
+				Pt: "O Hosts está configurado, mas o DNS do sistema ainda resolve para ${1} (o cache de DNS pode ser atualizado automaticamente)",
 			},
 		},
 		{
@@ -417,6 +449,7 @@ func init() {
 				En: "Failed to load certificate: ${1}",
 				Fr: "Échec du chargement du certificat : ${1}",
 				Ru: "Не удалось загрузить сертификат: ${1}",
+				Pt: "Falha ao carregar o certificado: ${1}",
 			},
 		},
 		{
@@ -425,6 +458,7 @@ func init() {
 				En: "Certificate file is unavailable (${1})",
 				Fr: "Fichier de certificat indisponible (${1})",
 				Ru: "Файл сертификата недоступен (${1})",
+				Pt: "O arquivo do certificado está indisponível (${1})",
 			},
 		},
 		{
@@ -433,6 +467,7 @@ func init() {
 				En: "The certificate expired on ${1}. Ask the server owner to update it.",
 				Fr: "Le certificat a expiré le ${1}. Demandez au propriétaire du serveur de le renouveler.",
 				Ru: "Срок действия сертификата истёк ${1}. Попросите владельца сервера обновить его.",
+				Pt: "O certificado expirou em ${1}. Peça ao dono do servidor para atualizá-lo.",
 			},
 		},
 		{
@@ -441,6 +476,7 @@ func init() {
 				En: "Trusted and valid (expires ${1})",
 				Fr: "Approuvé et valide (expire le ${1})",
 				Ru: "Доверенный и действительный (до ${1})",
+				Pt: "Confiável e válido (expira em ${1})",
 			},
 		},
 		{
@@ -449,6 +485,7 @@ func init() {
 				En: "Cannot write to ${1} (${2})",
 				Fr: "Impossible d’écrire dans ${1} (${2})",
 				Ru: "Не удалось записать в ${1} (${2})",
+				Pt: "Não foi possível gravar em ${1} (${2})",
 			},
 		},
 		{
@@ -457,6 +494,7 @@ func init() {
 				En: "Local sign-in proxy is running (→ ${1}:${2})",
 				Fr: "Le proxy de connexion local fonctionne (→ ${1}:${2})",
 				Ru: "Локальный прокси входа работает (→ ${1}:${2})",
+				Pt: "O proxy local de login está em execução (→ ${1}:${2})",
 			},
 		},
 		{
@@ -465,6 +503,7 @@ func init() {
 				En: "Direct connection to remote ${1}:443; local port 443 is not required",
 				Fr: "Connexion directe au serveur distant ${1}:443 ; le port local 443 n’est pas nécessaire",
 				Ru: "Прямое подключение к ${1}:443; локальный порт 443 не требуется",
+				Pt: "Conexão direta com o remoto ${1}:443; a porta local 443 não é necessária",
 			},
 		},
 		{
@@ -473,6 +512,7 @@ func init() {
 				En: "Local gateway ${1} is not listening. Start the server first.",
 				Fr: "La passerelle locale ${1} n’écoute pas. Démarrez d’abord le serveur.",
 				Ru: "Локальный шлюз ${1} не прослушивается. Сначала запустите сервер.",
+				Pt: "O gateway local ${1} não está escutando. Inicie o servidor primeiro.",
 			},
 		},
 		{
@@ -481,6 +521,7 @@ func init() {
 				En: "Local gateway ${1} is listening",
 				Fr: "La passerelle locale ${1} écoute correctement",
 				Ru: "Локальный шлюз ${1} работает",
+				Pt: "O gateway local ${1} está escutando",
 			},
 		},
 		{
@@ -489,6 +530,7 @@ func init() {
 				En: "No directory configured; detected automatically: ${1}",
 				Fr: "Aucun dossier configuré ; détecté automatiquement : ${1}",
 				Ru: "Папка не задана; найдена автоматически: ${1}",
+				Pt: "Nenhuma pasta configurada; detectada automaticamente: ${1}",
 			},
 		},
 		{
@@ -497,6 +539,7 @@ func init() {
 				En: "Client DLL check failed: ${1}",
 				Fr: "Échec de la vérification de la DLL client : ${1}",
 				Ru: "Ошибка проверки DLL клиента: ${1}",
+				Pt: "Falha na verificação da DLL do cliente: ${1}",
 			},
 		},
 		{
@@ -505,6 +548,7 @@ func init() {
 				En: "Cannot read the configuration file (${1}). Defaults can be restored automatically.",
 				Fr: "Impossible de lire le fichier de configuration (${1}). Les valeurs par défaut peuvent être restaurées automatiquement.",
 				Ru: "Не удалось прочитать файл конфигурации (${1}). Настройки по умолчанию можно восстановить автоматически.",
+				Pt: "Não foi possível ler o arquivo de configuração (${1}). Os padrões podem ser restaurados automaticamente.",
 			},
 		},
 		{
@@ -513,6 +557,7 @@ func init() {
 				En: "Local join.json is invalid (${1}) and can be reset automatically",
 				Fr: "Le fichier join.json local est invalide (${1}) et peut être réinitialisé automatiquement",
 				Ru: "Локальный join.json содержит ошибку (${1}); его можно автоматически сбросить",
+				Pt: "O join.json local é inválido (${1}) e pode ser redefinido automaticamente",
 			},
 		},
 		{
@@ -521,6 +566,7 @@ func init() {
 				En: "Local port 443 is actively listened by server ${1} (PID ${2})",
 				Fr: "Le port local 443 est bien écouté par le serveur ${1} (PID ${2})",
 				Ru: "Локальный порт 443 прослушивается сервером ${1} (PID ${2})",
+				Pt: "A porta local 443 está sendo usada pelo servidor ${1} (PID ${2})",
 			},
 		},
 		{
@@ -529,6 +575,7 @@ func init() {
 				En: "Local port 443 is NOT used by the server; it is occupied by ${1} (PID ${2}). Kill it in Task Manager or run taskkill /F /PID ${3} and retry.",
 				Fr: "Le port local 443 n’est PAS utilisé par le serveur mais par ${1} (PID ${2}). Terminez-le via le Gestionnaire des tâches ou taskkill /F /PID ${3} et réessayez.",
 				Ru: "Локальный порт 443 занят НЕ сервером, а процессом ${1} (PID ${2}). Завершите его в Диспетчере задач или через taskkill /F /PID ${3} и повторите.",
+				Pt: "A porta local 443 não está com o servidor; ela está ocupada por ${1} (PID ${2}). Encerre no Gerenciador de Tarefas ou rode taskkill /F /PID ${3} e tente de novo.",
 			},
 		},
 		{
@@ -537,6 +584,7 @@ func init() {
 				En: "Local port 443 is occupied by ${1} (PID ${2}), blocking the login proxy. Kill it in Task Manager or run taskkill /F /PID ${3} and retry.",
 				Fr: "Le port local 443 est occupé par ${1} (PID ${2}), bloquant le proxy. Terminez-le via le Gestionnaire des tâches ou taskkill /F /PID ${3} et réessayez.",
 				Ru: "Локальный порт 443 занят процессом ${1} (PID ${2}); прокси входа не может запуститься. Завершите его или выполните taskkill /F /PID ${3} и повторите.",
+				Pt: "A porta local 443 está ocupada por ${1} (PID ${2}) e bloqueia o proxy de login. Encerre no Gerenciador de Tarefas ou rode taskkill /F /PID ${3} e tente de novo.",
 			},
 		},
 		{
@@ -545,6 +593,7 @@ func init() {
 				En: "Local port 443 is occupied by local server ${1} (PID ${2}), blocking the proxy. Stop the local server or run taskkill /F /PID ${3} and retry.",
 				Fr: "Le port local 443 est occupé par le serveur local ${1} (PID ${2}), bloquant le proxy. Arrêtez-le ou exécutez taskkill /F /PID ${3} et réessayez.",
 				Ru: "Локальный порт 443 занят локальным сервером ${1} (PID ${2}); прокси не может запуститься. Остановите сервер или выполните taskkill /F /PID ${3} и повторите.",
+				Pt: "A porta local 443 está ocupada pelo servidor local ${1} (PID ${2}) e bloqueia o proxy. Pare o servidor local ou rode taskkill /F /PID ${3} e tente de novo.",
 			},
 		},
 		{
@@ -553,6 +602,7 @@ func init() {
 				En: "${1} is occupied by ${2} (PID ${3}) instead of gateway.exe. Kill it (taskkill /F /PID ${4}), then start the server and retry.",
 				Fr: "${1} est occupé par ${2} (PID ${3}) au lieu de gateway.exe. Terminez ce processus (taskkill /F /PID ${4}) puis relancez le serveur.",
 				Ru: "Адрес ${1} занят процессом ${2} (PID ${3}), а не gateway.exe. Завершите процесс (taskkill /F /PID ${4}) и запустите сервер снова.",
+				Pt: "${1} está ocupada por ${2} (PID ${3}) em vez de gateway.exe. Encerre (taskkill /F /PID ${4}), inicie o servidor e tente de novo.",
 			},
 		},
 		{
@@ -561,6 +611,7 @@ func init() {
 				En: "${1} is occupied by System (PID 4, often IIS/HTTP.sys) instead of gateway.exe. Stop that system service, then start the server and retry.",
 				Fr: "${1} est occupé par System (PID 4, souvent IIS/HTTP.sys) au lieu de gateway.exe. Arrêtez ce service puis relancez le serveur.",
 				Ru: "Адрес ${1} занят системным процессом System (PID 4, обычно IIS/HTTP.sys), а не gateway.exe. Остановите службу и запустите сервер снова.",
+				Pt: "${1} está ocupada pelo System (PID 4, muitas vezes IIS/HTTP.sys) em vez de gateway.exe. Pare esse serviço, inicie o servidor e tente de novo.",
 			},
 		},
 		// ---- 新增：服务端管理、登录错误、自动识别、诊断/修复与贡献者页动态文案 ----
@@ -570,6 +621,7 @@ func init() {
 				En: "Detected game directory: ${1}",
 				Fr: "Dossier du jeu détecté : ${1}",
 				Ru: "Папка игры найдена: ${1}",
+				Pt: "Pasta do jogo detectada: ${1}",
 			},
 		},
 		{
@@ -578,12 +630,14 @@ func init() {
 				En: "Signed in. The certificate was installed and the token saved. Click Start game and join when ready.${1}",
 				Fr: "Connexion réussie. Le certificat a été installé et le jeton enregistré. Cliquez sur Lancer le jeu et rejoindre.${1}",
 				Ru: "Вход выполнен. Сертификат установлен, токен сохранён. Нажмите «Запустить игру и войти».${1}",
+				Pt: "Conectado. O certificado foi instalado e o token salvo. Clique em Iniciar o jogo e entrar quando estiver pronto.${1}",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "Signed in. The certificate was installed and the token saved. Click Start game and join when ready.${1}",
 					Fr: "Connexion réussie. Le certificat a été installé et le jeton enregistré. Cliquez sur Lancer le jeu et rejoindre.${1}",
 					Ru: "Вход выполнен. Сертификат установлен, токен сохранён. Нажмите «Запустить игру и войти».${1}",
+					Pt: "Conectado. O certificado foi instalado e o token salvo. Clique em Iniciar o jogo e entrar quando estiver pronto.${1}",
 				}.forLanguage(lang, match[0])
 				extra := strings.TrimPrefix(strings.TrimSpace(match[1]), "。")
 				if extra != "" {
@@ -598,6 +652,7 @@ func init() {
 				En: "Signed in, though saving the session cache failed (usable for this run): ${1}",
 				Fr: "Connexion réussie, mais échec de la sauvegarde du cache de session (valide pour cette session) : ${1}",
 				Ru: "Вход выполнен, но не удалось сохранить кэш сеанса (доступно для текущего запуска): ${1}",
+				Pt: "Conectado, mas falhou ao salvar o cache da sessão (vale só nesta execução): ${1}",
 			},
 		},
 		{
@@ -606,6 +661,7 @@ func init() {
 				En: "Cannot connect to sign-in endpoint: ${1}",
 				Fr: "Impossible de joindre le point de connexion : ${1}",
 				Ru: "Не удалось подключиться к точке входа: ${1}",
+				Pt: "Não foi possível conectar ao endereço de login: ${1}",
 			},
 		},
 		{
@@ -614,6 +670,7 @@ func init() {
 				En: "Untrusted certificate or server hostname mismatch: ${1}",
 				Fr: "Certificat non approuvé ou adresse du serveur incompatible : ${1}",
 				Ru: "Недоверенный сертификат или несовпадение адреса сервера: ${1}",
+				Pt: "Certificado não confiável ou nome do servidor não confere: ${1}",
 			},
 		},
 		{
@@ -622,12 +679,14 @@ func init() {
 				En: "Failed to install server certificate: ${1}",
 				Fr: "Échec de l’installation du certificat serveur : ${1}",
 				Ru: "Не удалось установить сертификат сервера: ${1}",
+				Pt: "Falha ao instalar o certificado do servidor: ${1}",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "Failed to install server certificate: ${1}",
 					Fr: "Échec de l’installation du certificat serveur : ${1}",
 					Ru: "Не удалось установить сертификат сервера: ${1}",
+					Pt: "Falha ao instalar o certificado do servidor: ${1}",
 				}.forLanguage(lang, match[0])
 				return strings.ReplaceAll(t, "${1}", Text(lang, match[1]))
 			},
@@ -638,6 +697,7 @@ func init() {
 				En: "Incorrect account or password: ${1}",
 				Fr: "Compte ou mot de passe incorrect : ${1}",
 				Ru: "Неверный аккаунт или пароль: ${1}",
+				Pt: "Conta ou senha incorreta: ${1}",
 			},
 		},
 		{
@@ -646,6 +706,7 @@ func init() {
 				En: "Sign-in endpoint returned HTTP ${1}${2}",
 				Fr: "Le serveur de connexion a renvoyé HTTP ${1}${2}",
 				Ru: "Сервер входа вернул HTTP ${1}${2}",
+				Pt: "O endereço de login retornou HTTP ${1}${2}",
 			},
 		},
 		{
@@ -654,6 +715,7 @@ func init() {
 				En: "Invalid server address: ${1}",
 				Fr: "Adresse serveur invalide : ${1}",
 				Ru: "Недопустимый адрес сервера: ${1}",
+				Pt: "Endereço de servidor inválido: ${1}",
 			},
 		},
 		{
@@ -662,6 +724,7 @@ func init() {
 				En: "Failed to fetch remote configuration: ${1}",
 				Fr: "Échec de récupération de la configuration distante : ${1}",
 				Ru: "Не удалось загрузить удалённую конфигурацию: ${1}",
+				Pt: "Falha ao buscar a configuração remota: ${1}",
 			},
 		},
 		{
@@ -670,6 +733,7 @@ func init() {
 				En: "Remote configuration verification failed: ${1}",
 				Fr: "Échec de validation de la configuration distante : ${1}",
 				Ru: "Ошибка проверки удалённой конфигурации: ${1}",
+				Pt: "Falha na verificação da configuração remota: ${1}",
 			},
 		},
 		{
@@ -678,12 +742,14 @@ func init() {
 				En: "${1}. Please sign in again.",
 				Fr: "${1}. Veuillez vous reconnecter.",
 				Ru: "${1}. Войдите снова.",
+				Pt: "${1}. Entre de novo.",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "${1}. Please sign in again.",
 					Fr: "${1}. Veuillez vous reconnecter.",
 					Ru: "${1}. Войдите снова.",
+					Pt: "${1}. Entre de novo.",
 				}.forLanguage(lang, match[0])
 				return strings.ReplaceAll(t, "${1}", Text(lang, match[1]))
 			},
@@ -694,6 +760,7 @@ func init() {
 				En: "Missing ${1}. Check the local server package in RF4 Hub. Guests do not need a server.",
 				Fr: "Fichier manquant (${1}). Vérifiez le serveur local dans RF4 Hub. Les invités n’ont pas besoin de serveur.",
 				Ru: "Отсутствует ${1}. Проверьте локальный сервер в RF4 Hub. Гостям сервер не нужен.",
+				Pt: "Falta ${1}. Confira o pacote do servidor local no RF4 Hub. Convidados não precisam de servidor.",
 			},
 		},
 		{
@@ -702,6 +769,7 @@ func init() {
 				En: "Dir: ${1} · Config: ${2}",
 				Fr: "Dossier : ${1} · Config : ${2}",
 				Ru: "Папка: ${1} · Конфиг: ${2}",
+				Pt: "Pasta: ${1} · Config: ${2}",
 			},
 		},
 		{
@@ -710,6 +778,7 @@ func init() {
 				En: "Config: ${1} · Binaries: ${2}",
 				Fr: "Config : ${1} · Binaires : ${2}",
 				Ru: "Конфиг: ${1} · Каталог: ${2}",
+				Pt: "Config: ${1} · Binários: ${2}",
 			},
 		},
 		{
@@ -718,6 +787,7 @@ func init() {
 				En: "Login ${1} · Realtime ${2}",
 				Fr: "Connexion ${1} · Temps réel ${2}",
 				Ru: "Вход ${1} · Реалтайм ${2}",
+				Pt: "Login ${1} · Tempo real ${2}",
 			},
 		},
 		{
@@ -726,6 +796,7 @@ func init() {
 				En: "Starting ${1}.exe…",
 				Fr: "Démarrage de ${1}.exe…",
 				Ru: "Запуск ${1}.exe…",
+				Pt: "Iniciando ${1}.exe…",
 			},
 		},
 		{
@@ -734,6 +805,7 @@ func init() {
 				En: "Stopping ${1}.exe…",
 				Fr: "Arrêt de ${1}.exe…",
 				Ru: "Остановка ${1}.exe…",
+				Pt: "Parando ${1}.exe…",
 			},
 		},
 		{
@@ -742,6 +814,7 @@ func init() {
 				En: "Restarting ${1}.exe…",
 				Fr: "Redémarrage de ${1}.exe…",
 				Ru: "Перезапуск ${1}.exe…",
+				Pt: "Reiniciando ${1}.exe…",
 			},
 		},
 		{
@@ -750,6 +823,7 @@ func init() {
 				En: "Running ${1} (${2})…",
 				Fr: "Exécution de ${1} (${2})…",
 				Ru: "Выполнение ${1} (${2})…",
+				Pt: "Executando ${1} (${2})…",
 			},
 		},
 		{
@@ -758,6 +832,7 @@ func init() {
 				En: "seed.exe initialization failed: ${1}",
 				Fr: "Échec de l’initialisation de seed.exe : ${1}",
 				Ru: "Ошибка инициализации seed.exe: ${1}",
+				Pt: "Falha na inicialização do seed.exe: ${1}",
 			},
 		},
 		{
@@ -766,6 +841,7 @@ func init() {
 				En: "Failed to start server components: ${1}",
 				Fr: "Échec du démarrage des composants serveur : ${1}",
 				Ru: "Не удалось запустить компоненты сервера: ${1}",
+				Pt: "Falha ao iniciar os componentes do servidor: ${1}",
 			},
 		},
 		{
@@ -774,6 +850,7 @@ func init() {
 				En: "Server component error: ${1}",
 				Fr: "Erreur du composant serveur : ${1}",
 				Ru: "Ошибка компонента сервера: ${1}",
+				Pt: "Erro em componente do servidor: ${1}",
 			},
 		},
 		{
@@ -782,6 +859,7 @@ func init() {
 				En: "config.yaml not found; cannot start ${1}",
 				Fr: "config.yaml introuvable ; impossible de démarrer ${1}",
 				Ru: "Файл config.yaml не найден; не удаётся запустить ${1}",
+				Pt: "config.yaml não encontrado; não dá para iniciar ${1}",
 			},
 		},
 		{
@@ -790,6 +868,7 @@ func init() {
 				En: "Not found: ${1}",
 				Fr: "Introuvable : ${1}",
 				Ru: "Не найден: ${1}",
+				Pt: "Não encontrado: ${1}",
 			},
 		},
 		{
@@ -798,6 +877,7 @@ func init() {
 				En: "Failed to stop external process ${1} (PID ${2}): ${3}",
 				Fr: "Échec de l’arrêt du processus externe ${1} (PID ${2}) : ${3}",
 				Ru: "Не удалось остановить внешний процесс ${1} (PID ${2}): ${3}",
+				Pt: "Falha ao parar o processo externo ${1} (PID ${2}): ${3}",
 			},
 		},
 		{
@@ -806,6 +886,7 @@ func init() {
 				En: "Failed to stop ${1} (PID ${2}): ${3}",
 				Fr: "Échec de l’arrêt de ${1} (PID ${2}) : ${3}",
 				Ru: "Не удалось остановить ${1} (PID ${2}): ${3}",
+				Pt: "Falha ao parar ${1} (PID ${2}): ${3}",
 			},
 		},
 		{
@@ -814,6 +895,7 @@ func init() {
 				En: "Failed to stop ${1}: ${2}",
 				Fr: "Échec de l’arrêt de ${1} : ${2}",
 				Ru: "Не удалось остановить ${1}: ${2}",
+				Pt: "Falha ao parar ${1}: ${2}",
 			},
 		},
 		{
@@ -822,6 +904,7 @@ func init() {
 				En: "Stopped ${1} (PID ${2})",
 				Fr: "${1} arrêté (PID ${2})",
 				Ru: "${1} остановлен (PID ${2})",
+				Pt: "${1} parado (PID ${2})",
 			},
 		},
 		{
@@ -830,6 +913,7 @@ func init() {
 				En: "Stopped ${1}",
 				Fr: "${1} arrêté",
 				Ru: "${1} остановлен",
+				Pt: "${1} parado",
 			},
 		},
 		{
@@ -838,6 +922,7 @@ func init() {
 				En: "${1} is not currently running",
 				Fr: "${1} ne fonctionne pas actuellement",
 				Ru: "${1} сейчас не запущен",
+				Pt: "${1} não está em execução",
 			},
 		},
 		{
@@ -846,6 +931,7 @@ func init() {
 				En: "Failed to restart ${1}.exe: ${2}",
 				Fr: "Échec du redémarrage de ${1}.exe : ${2}",
 				Ru: "Не удалось перезапустить ${1}.exe: ${2}",
+				Pt: "Falha ao reiniciar ${1}.exe: ${2}",
 			},
 		},
 		{
@@ -854,6 +940,7 @@ func init() {
 				En: "Restarted ${1}.exe",
 				Fr: "${1}.exe redémarré",
 				Ru: "${1}.exe перезапущен",
+				Pt: "${1}.exe reiniciado",
 			},
 		},
 		{
@@ -862,6 +949,7 @@ func init() {
 				En: "Failed to stop previous ${1}.exe (PID ${2}): ${3}",
 				Fr: "Échec de l’arrêt de l’ancien processus ${1}.exe (PID ${2}) : ${3}",
 				Ru: "Не удалось остановить прежний ${1}.exe (PID ${2}): ${3}",
+				Pt: "Falha ao parar o ${1}.exe anterior (PID ${2}): ${3}",
 			},
 		},
 		{
@@ -870,6 +958,7 @@ func init() {
 				En: "Failed to start ${1}: ${2}",
 				Fr: "Échec du démarrage de ${1} : ${2}",
 				Ru: "Не удалось запустить ${1}: ${2}",
+				Pt: "Falha ao iniciar ${1}: ${2}",
 			},
 		},
 		{
@@ -878,6 +967,7 @@ func init() {
 				En: "${1} failed to start; check logs/${2}.log",
 				Fr: "Échec du démarrage de ${1} ; consultez logs/${2}.log",
 				Ru: "Не удалось запустить ${1}; проверьте logs/${2}.log",
+				Pt: "${1} falhou ao iniciar; veja logs/${2}.log",
 			},
 		},
 		{
@@ -886,6 +976,7 @@ func init() {
 				En: "${1} started (PID ${2})",
 				Fr: "${1} démarré (PID ${2})",
 				Ru: "${1} запущен (PID ${2})",
+				Pt: "${1} iniciado (PID ${2})",
 			},
 		},
 		{
@@ -894,6 +985,7 @@ func init() {
 				En: "${1} is already running in background (PID ${2})",
 				Fr: "${1} fonctionne déjà en arrière-plan (PID ${2})",
 				Ru: "${1} уже работает в фоновом режиме (PID ${2})",
+				Pt: "${1} já está em execução em segundo plano (PID ${2})",
 			},
 		},
 		{
@@ -902,6 +994,7 @@ func init() {
 				En: "${1} is already running",
 				Fr: "${1} fonctionne déjà",
 				Ru: "${1} уже запущен",
+				Pt: "${1} já está em execução",
 			},
 		},
 		{
@@ -910,6 +1003,7 @@ func init() {
 				En: "${1} is starting…",
 				Fr: "${1} est en cours de démarrage…",
 				Ru: "${1} запускается…",
+				Pt: "${1} está iniciando…",
 			},
 		},
 		{
@@ -918,6 +1012,7 @@ func init() {
 				En: "launcher.exe is already running (PID ${1} · ${2})",
 				Fr: "launcher.exe fonctionne déjà (PID ${1} · ${2})",
 				Ru: "launcher.exe уже запущен (PID ${1} · ${2})",
+				Pt: "launcher.exe já está em execução (PID ${1} · ${2})",
 			},
 		},
 		{
@@ -926,6 +1021,7 @@ func init() {
 				En: "Started local control center launcher.exe (PID ${1} · ${2})",
 				Fr: "Centre de contrôle local launcher.exe démarré (PID ${1} · ${2})",
 				Ru: "Локальный центр управления launcher.exe запущен (PID ${1} · ${2})",
+				Pt: "Central de controle local launcher.exe iniciada (PID ${1} · ${2})",
 			},
 		},
 		{
@@ -934,6 +1030,7 @@ func init() {
 				En: "Unknown server component: ${1}",
 				Fr: "Composant serveur inconnu : ${1}",
 				Ru: "Неизвестный компонент сервера: ${1}",
+				Pt: "Componente de servidor desconhecido: ${1}",
 			},
 		},
 		{
@@ -942,6 +1039,7 @@ func init() {
 				En: "Component cannot be restarted individually: ${1}",
 				Fr: "Ce composant ne peut pas être redémarré séparément : ${1}",
 				Ru: "Этот компонент нельзя перезапустить отдельно: ${1}",
+				Pt: "Este componente não pode ser reiniciado sozinho: ${1}",
 			},
 		},
 		{
@@ -950,6 +1048,7 @@ func init() {
 				En: "1. Local config.yaml configured single account: ${1} with default password player123 (from gateway.login_password).",
 				Fr: "1. Compte unique config.yaml local : ${1}, mot de passe par défaut player123 (gateway.login_password).",
 				Ru: "1. Локальный config.yaml настроен на аккаунт: ${1}, пароль по умолчанию player123 (из gateway.login_password).",
+				Pt: "1. O config.yaml local configurou a conta única ${1} com a senha padrão player123 (de gateway.login_password).",
 			},
 		},
 		{
@@ -958,6 +1057,7 @@ func init() {
 				En: "1. Local config.yaml configured single account: ${1} with a custom password (see local config.yaml).",
 				Fr: "1. Compte unique config.yaml local : ${1}, mot de passe personnalisé (voir config.yaml).",
 				Ru: "1. Локальный config.yaml настроен на аккаунт: ${1}, пароль изменён (см. config.yaml).",
+				Pt: "1. O config.yaml local configurou a conta única ${1} com senha personalizada (veja o config.yaml local).",
 			},
 		},
 		{
@@ -966,6 +1066,7 @@ func init() {
 				En: "1. Admin account (${1}; password in config.yaml admin.password) is stored in admin_user and works only for the Admin Console (${2} or /admin/).",
 				Fr: "1. Le compte admin (${1}, mot de passe dans config.yaml admin.password) est stocké dans admin_user et sert uniquement à la console d’administration (${2} ou /admin/).",
 				Ru: "1. Учётная запись админ-панели (${1}, пароль в config.yaml admin.password) хранится в admin_user и подходит только для админ-панели (${2} или /admin/).",
+				Pt: "1. A conta admin (${1}; senha em config.yaml admin.password) fica em admin_user e vale só para o painel (${2} ou /admin/).",
 			},
 		},
 		{
@@ -974,6 +1075,7 @@ func init() {
 				En: "Default local config account: ${1} / player123 (from config.yaml gateway section); create additional player accounts in Admin Console.",
 				Fr: "Compte local par défaut : ${1} / player123 (section gateway de config.yaml) ; créez d’autres comptes dans la console admin.",
 				Ru: "Локальный аккаунт по умолчанию: ${1} / player123 (раздел gateway в config.yaml); дополнительные аккаунты создаются в админ-панели.",
+				Pt: "Conta padrão do config local: ${1} / player123 (seção gateway do config.yaml); crie outras contas de jogador no painel admin.",
 			},
 		},
 		{
@@ -982,6 +1084,7 @@ func init() {
 				En: "Local config account: ${1} (password in config.yaml gateway.login_password); create additional player accounts in Admin Console.",
 				Fr: "Compte local configuré : ${1} (mot de passe dans gateway.login_password) ; créez d’autres comptes dans la console admin.",
 				Ru: "Локальный аккаунт: ${1} (пароль в config.yaml gateway.login_password); дополнительные аккаунты создаются в админ-панели.",
+				Pt: "Conta do config local: ${1} (senha em config.yaml gateway.login_password); crie outras contas de jogador no painel admin.",
 			},
 		},
 		{
@@ -990,6 +1093,7 @@ func init() {
 				En: "Launcher log: ${1}",
 				Fr: "Journal du lanceur : ${1}",
 				Ru: "Журнал лаунчера: ${1}",
+				Pt: "Log do inicializador: ${1}",
 			},
 		},
 		{
@@ -998,6 +1102,7 @@ func init() {
 				En: "api.rf4game.ru / .com → ${1}",
 				Fr: "api.rf4game.ru / .com → ${1}",
 				Ru: "api.rf4game.ru / .com → ${1}",
+				Pt: "api.rf4game.ru / .com → ${1}",
 			},
 		},
 		{
@@ -1006,6 +1111,7 @@ func init() {
 				En: "Missing ${1}",
 				Fr: "${1} manquant",
 				Ru: "Отсутствует ${1}",
+				Pt: "Falta ${1}",
 			},
 		},
 		{
@@ -1014,6 +1120,7 @@ func init() {
 				En: "${1} has ${2} duplicate mappings (${3})",
 				Fr: "${1} possède ${2} entrées en double (${3})",
 				Ru: "Для ${1} найдено ${2} дублирующих записей (${3})",
+				Pt: "${1} tem ${2} mapeamentos duplicados (${3})",
 			},
 		},
 		{
@@ -1022,6 +1129,7 @@ func init() {
 				En: "${1} points to ${2}, expected ${3}",
 				Fr: "${1} pointe vers ${2}, attendu ${3}",
 				Ru: "${1} указывает на ${2}, ожидается ${3}",
+				Pt: "${1} aponta para ${2}, o esperado é ${3}",
 			},
 		},
 		{
@@ -1030,12 +1138,14 @@ func init() {
 				En: "${1} (should point to ${2})",
 				Fr: "${1} (doit pointer vers ${2})",
 				Ru: "${1} (должен указывать на ${2})",
+				Pt: "${1} (deveria apontar para ${2})",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "${1} (should point to ${2})",
 					Fr: "${1} (doit pointer vers ${2})",
 					Ru: "${1} (должен указывать на ${2})",
+					Pt: "${1} (deveria apontar para ${2})",
 				}.forLanguage(lang, match[0])
 				t = strings.ReplaceAll(t, "${1}", translateJoinedList(lang, match[1], "；", "; "))
 				return strings.ReplaceAll(t, "${2}", match[2])
@@ -1047,6 +1157,7 @@ func init() {
 				En: "Administrator permission is required to restore Hosts: ${1}",
 				Fr: "Les droits administrateur sont requis pour restaurer Hosts : ${1}",
 				Ru: "Для восстановления Hosts требуются права администратора: ${1}",
+				Pt: "É preciso permissão de administrador para restaurar o Hosts: ${1}",
 			},
 		},
 		{
@@ -1055,6 +1166,7 @@ func init() {
 				En: "Failed to save game directory: ${1}",
 				Fr: "Échec de l’enregistrement du dossier du jeu : ${1}",
 				Ru: "Не удалось сохранить папку игры: ${1}",
+				Pt: "Falha ao salvar a pasta do jogo: ${1}",
 			},
 		},
 		{
@@ -1063,6 +1175,7 @@ func init() {
 				En: "Failed to prepare HTTPS certificate: ${1}",
 				Fr: "Échec de préparation du certificat HTTPS : ${1}",
 				Ru: "Не удалось подготовить сертификат HTTPS: ${1}",
+				Pt: "Falha ao preparar o certificado HTTPS: ${1}",
 			},
 		},
 		{
@@ -1071,6 +1184,7 @@ func init() {
 				En: "Failed to install HTTPS certificate: ${1}",
 				Fr: "Échec de l’installation du certificat HTTPS : ${1}",
 				Ru: "Не удалось установить сертификат HTTPS: ${1}",
+				Pt: "Falha ao instalar o certificado HTTPS: ${1}",
 			},
 		},
 		{
@@ -1079,6 +1193,7 @@ func init() {
 				En: "Failed to update Hosts: ${1}",
 				Fr: "Échec de modification de Hosts : ${1}",
 				Ru: "Не удалось изменить Hosts: ${1}",
+				Pt: "Falha ao atualizar o Hosts: ${1}",
 			},
 		},
 		{
@@ -1087,6 +1202,7 @@ func init() {
 				En: "Hosts write verification failed: ${1}",
 				Fr: "Échec de vérification de l’écriture de Hosts : ${1}",
 				Ru: "Проверка записи Hosts не пройдена: ${1}",
+				Pt: "Falha ao verificar a gravação do Hosts: ${1}",
 			},
 		},
 		{
@@ -1095,6 +1211,7 @@ func init() {
 				En: "Failed to restore GameAssembly.dll: ${1}",
 				Fr: "Échec de restauration de GameAssembly.dll : ${1}",
 				Ru: "Не удалось восстановить GameAssembly.dll: ${1}",
+				Pt: "Falha ao restaurar GameAssembly.dll: ${1}",
 			},
 		},
 		{
@@ -1103,12 +1220,14 @@ func init() {
 				En: "${1} contributors · ${2}",
 				Fr: "${1} contributeurs · ${2}",
 				Ru: "${1} участников · ${2}",
+				Pt: "${1} colaboradores · ${2}",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "${1} contributors · ${2}",
 					Fr: "${1} contributeurs · ${2}",
 					Ru: "${1} участников · ${2}",
+					Pt: "${1} colaboradores · ${2}",
 				}.forLanguage(lang, match[0])
 				t = strings.ReplaceAll(t, "${1}", match[1])
 				return strings.ReplaceAll(t, "${2}", Text(lang, match[2]))
@@ -1120,6 +1239,7 @@ func init() {
 				En: "Custom port ${1}: local 443 proxy forwarding will start automatically when launching. Password is not saved.",
 				Fr: "Port personnalisé ${1} : le relais local 443 démarrera automatiquement au lancement. Mot de passe non enregistré.",
 				Ru: "Порт ${1}: локальный прокси 443 запустится автоматически при старте игры. Пароль не сохраняется.",
+				Pt: "Porta personalizada ${1}: o encaminhamento do proxy local 443 inicia sozinho ao abrir o jogo. A senha não é salva.",
 			},
 		},
 		{
@@ -1128,12 +1248,14 @@ func init() {
 				En: "Virtual LAN subnet detected: ${1} (${2})",
 				Fr: "Sous-réseau LAN virtuel détecté : ${1} (${2})",
 				Ru: "Обнаружена подсеть виртуальной ЛВС: ${1} (${2})",
+				Pt: "Sub-rede de LAN virtual detectada: ${1} (${2})",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "Virtual LAN subnet detected: ${1} (${2})",
 					Fr: "Sous-réseau LAN virtuel détecté : ${1} (${2})",
 					Ru: "Обнаружена подсеть виртуальной ЛВС: ${1} (${2})",
+					Pt: "Sub-rede de LAN virtual detectada: ${1} (${2})",
 				}.forLanguage(lang, match[0])
 				t = strings.ReplaceAll(t, "${1}", Text(lang, match[1]))
 				return strings.ReplaceAll(t, "${2}", match[2])
@@ -1145,6 +1267,7 @@ func init() {
 				En: "Target uses custom port ${1}; local 443 proxy will forward to ${2} on launch.",
 				Fr: "La cible utilise le port personnalisé ${1} ; le proxy local 443 redirigera vers ${2} au lancement.",
 				Ru: "Цель использует порт ${1}; при запуске локальный прокси 443 перенаправит на ${2}.",
+				Pt: "O destino usa a porta personalizada ${1}; o proxy local 443 encaminha para ${2} ao iniciar.",
 			},
 		},
 		{
@@ -1153,12 +1276,14 @@ func init() {
 				En: "${1} (No local server found: use the full server package for solo play, or switch to LAN above and enter the host IP.)",
 				Fr: "${1} (Aucun serveur local détecté : utilisez le pack serveur complet en solo, ou passez en LAN ci-dessus avec l’IP de l’hôte.)",
 				Ru: "${1} (Локальный сервер не найден: для одиночной игры используйте полную сборку сервера, для сети выберите режим ЛВС сверху и укажите IP хоста.)",
+				Pt: "${1} (Nenhum servidor local encontrado: use o pacote completo para jogar solo, ou mude para LAN acima e informe o IP do anfitrião.)",
 			},
 			post: func(lang string, match []string) string {
 				t := translation{
 					En: "${1} (No local server found: use the full server package for solo play, or switch to LAN above and enter the host IP.)",
 					Fr: "${1} (Aucun serveur local détecté : utilisez le pack serveur complet en solo, ou passez en LAN ci-dessus avec l’IP de l’hôte.)",
 					Ru: "${1} (Локальный сервер не найден: для одиночной игры используйте полную сборку сервера, для сети выберите режим ЛВС сверху и укажите IP хоста.)",
+					Pt: "${1} (Nenhum servidor local encontrado: use o pacote completo para jogar solo, ou mude para LAN acima e informe o IP do anfitrião.)",
 				}.forLanguage(lang, match[0])
 				return strings.ReplaceAll(t, "${1}", Text(lang, match[1]))
 			},

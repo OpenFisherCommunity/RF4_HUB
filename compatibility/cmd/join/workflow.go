@@ -18,6 +18,8 @@ func workflowText(zh, en, fr, ru string) string {
 		return fr
 	case "ru":
 		return ru
+	case "pt":
+		return en
 	default:
 		return zh
 	}

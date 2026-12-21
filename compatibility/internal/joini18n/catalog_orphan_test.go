@@ -248,7 +248,7 @@ func TestRevokedRecoveryStringsAreTranslated(t *testing.T) {
 			continue
 		}
 		for lang, value := range map[string]string{
-			"en": item.En, "fr": item.Fr, "ru": item.Ru,
+			"en": item.En, "fr": item.Fr, "ru": item.Ru, "pt": item.Pt,
 		} {
 			if value == "" || value == source {
 				t.Errorf("lang=%s 未翻译吊销恢复文案: %q", lang, source)

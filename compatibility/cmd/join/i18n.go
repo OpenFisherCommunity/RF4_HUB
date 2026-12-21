@@ -228,7 +228,7 @@ func gameRegionFromLocaleTag(tag string) string {
 	case "es":
 		return "ES"
 	case "pt":
-		return "PT"
+		return "EN"
 	case "it":
 		return "IT"
 	default:

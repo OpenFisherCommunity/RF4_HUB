@@ -440,6 +440,22 @@ func TestLaunchLocaleSync(t *testing.T) {
 	}
 }
 
+func TestHubSessionLaunchLocale(t *testing.T) {
+	clearRuntimeEnv(t)
+	if p := sessionLaunchLocale(runtimeOverrides{Language: "pt"}); p.language != "pt" || p.region != "" {
+		t.Fatalf("hub --lang pt = %+v", p)
+	}
+	if p := sessionLaunchLocale(runtimeOverrides{Language: "pt-BR"}); p.language != "pt" || p.region != "" {
+		t.Fatalf("hub --lang pt-BR = %+v", p)
+	}
+	if p := sessionLaunchLocale(runtimeOverrides{Language: "en", Region: "CN"}); p.region != "CN" || p.language != "" {
+		t.Fatalf("explicit region must win: %+v", p)
+	}
+	if p := sessionLaunchLocale(runtimeOverrides{}); p.language != "" || p.region != "" {
+		t.Fatalf("empty hub session must not invent a locale: %+v", p)
+	}
+}
+
 func TestPendingGameLanguageStaysWithAccount(t *testing.T) {
 	clearRuntimeEnv(t)
 	prev := currentJoinLanguage()

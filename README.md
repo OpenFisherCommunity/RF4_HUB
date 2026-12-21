@@ -53,7 +53,7 @@ Hub 会准备 [rf4_server_simulator](https://github.com/OpenFisherCommunity/rf4_
 
 ## 界面与主题
 
-界面支持中文、English、Français 和 Русский。用「主题工坊」调整内置配色和插画，或从[最小首页](theme-kit/starter/)开始，用 HTML、CSS 和 JavaScript 重排页面。未覆盖的页面自动使用内置界面。按 `Ctrl+Shift+F12` 可恢复默认外观。
+界面支持中文、English、Français、Русский 和 Português (Brasil)。用「主题工坊」调整内置配色和插画，或从[最小首页](theme-kit/starter/)开始，用 HTML、CSS 和 JavaScript 重排页面。未覆盖的页面自动使用内置界面。按 `Ctrl+Shift+F12` 可恢复默认外观。
 
 [制作自由主题](docs/free-themes.md) · [十套主题实机对比](docs/theme-review.md) · [主题架构](docs/theme-architecture.md)
 

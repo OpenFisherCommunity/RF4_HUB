@@ -68,7 +68,7 @@ internal sealed partial class HubForm
         await Capture("home");
         if (vault.State.Bases.Count == 0 && vault.State.Worlds.Count == 0)
         {
-            foreach (var (lang, title) in new[] { ("en","Home"), ("fr","Accueil"), ("ru","Главная"), ("zh","首页") })
+            foreach (var (lang, title) in new[] { ("en","Home"), ("fr","Accueil"), ("ru","Главная"), ("pt","Início"), ("zh","首页") })
             {
                 await Js($"$('language').value='{lang}';$('language').dispatchEvent(new Event('change',{{ bubbles:true }}))");
                 await Until($"!savingPreferences && language()==='{lang}' && main.querySelector('h2').textContent==='{title}'");

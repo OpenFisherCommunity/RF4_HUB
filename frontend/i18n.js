@@ -1,17 +1,17 @@
 'use strict'
 
 // The original text is the stable fallback. Never translate paths, player names or third-party metadata.
-const languages = { zh: '简体中文', en: 'English', fr: 'Français', ru: 'Русский' }
+const languages = { zh: '简体中文', en: 'English', fr: 'Français', ru: 'Русский', pt: 'Português (Brasil)' }
 function language() {
   const key = db?.preferences?.language || model?.systemLanguage || navigator.language.split('-')[0]
   return Object.hasOwn(languages, key) ? key : 'zh'
 }
-const locale = () => ({ zh: 'zh-CN', en: 'en-US', fr: 'fr-FR', ru: 'ru-RU' })[language()]
+const locale = () => ({ zh: 'zh-CN', en: 'en-US', fr: 'fr-FR', ru: 'ru-RU', pt: 'pt-BR' })[language()]
 function tr(text) {
   const lang = language()
   if (lang === 'zh' || !text) return text
   const key = text.trim()
-  const mapped = translations[key]?.[lang]
+  const mapped = translations[key]?.[lang] || (lang === 'pt' ? translations[key]?.en : '')
   return mapped ? text.replace(key, () => mapped) : text
 }
 

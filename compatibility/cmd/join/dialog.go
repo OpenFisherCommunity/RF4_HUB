@@ -202,6 +202,7 @@ const (
 	targetLangOpt1        = 41
 	targetLangOpt2        = 42
 	targetLangOpt3        = 43
+	targetLangOpt4        = 74
 	targetTabTheme        = 44
 	targetThemePreset0    = 45
 	targetThemePreset1    = 46
@@ -238,7 +239,7 @@ const (
 	targetGuideBack = 72
 	targetGuideNext = 73
 
-	targetCount = targetGuideNext + 1
+	targetCount = targetLangOpt4 + 1
 
 	tabLaunch   = 0
 	tabServer   = 1
@@ -968,7 +969,7 @@ type dialogLayout struct {
 	topStatusArea rectF
 	language      rectF
 	langMenu      rectF
-	langOptions   [4]rectF
+	langOptions   [5]rectF
 	close         rectF
 	minimize      rectF
 
@@ -1369,7 +1370,7 @@ func (d *joinDialog) layout(w, h float32) dialogLayout {
 	l.close = rectF{w - d.dip(50), d.dip(14), d.dip(38), d.dip(30)}
 	l.minimize = rectF{l.close.X - d.dip(6) - d.dip(38), d.dip(14), d.dip(38), d.dip(30)}
 	l.language = rectF{l.minimize.X - d.dip(10) - d.dip(142), d.dip(14), d.dip(142), d.dip(30)}
-	menuW := d.dip(172)
+	menuW := d.dip(196)
 	menuItemH := d.dip(36)
 	l.langMenu = rectF{l.language.X + l.language.W - menuW, l.language.Y + l.language.H + d.dip(6), menuW, d.dip(12) + float32(len(l.langOptions))*menuItemH}
 	for i := 0; i < len(l.langOptions); i++ {
@@ -1688,7 +1689,7 @@ func (d *joinDialog) hitTargetInLayout(l dialogLayout, x, y float32) int {
 	if d.langMenuOpen {
 		for i := 0; i < len(l.langOptions); i++ {
 			if l.langOptions[i].contains(x, y) {
-				return targetLangOpt0 + i
+				return langOptionTarget(i)
 			}
 		}
 		if l.language.contains(x, y) {
@@ -2393,7 +2394,7 @@ func (d *joinDialog) refreshStartReady() {
 func (d *joinDialog) targetEnabled(target int) bool {
 	if d.guide.open() {
 		switch target {
-		case targetClose, targetMinimize, targetLanguage, targetLangOpt0, targetLangOpt1, targetLangOpt2, targetLangOpt3,
+		case targetClose, targetMinimize, targetLanguage, targetLangOpt0, targetLangOpt1, targetLangOpt2, targetLangOpt3, targetLangOpt4,
 			targetGuideSkip, targetGuideNext:
 			return true
 		case targetGuideBack:
@@ -2409,7 +2410,7 @@ func (d *joinDialog) targetEnabled(target int) bool {
 	switch target {
 	case targetGuide:
 		return d.activeTab == tabLaunch && !d.busy()
-	case targetClose, targetMinimize, targetLanguage, targetLangOpt0, targetLangOpt1, targetLangOpt2, targetLangOpt3,
+	case targetClose, targetMinimize, targetLanguage, targetLangOpt0, targetLangOpt1, targetLangOpt2, targetLangOpt3, targetLangOpt4,
 		targetTabLaunch, targetTabServer, targetTabDiagnose, targetTabRestore, targetTabTheme, targetTabAccount,
 		targetTabMigrate, targetTabCredits,
 		targetTopStatus, targetGoServer, targetAccountGoLaunch, targetCreditsRepo:
@@ -2683,6 +2684,23 @@ func (d *joinDialog) scheduleUserSave() {
 	}
 	procSetTimer.Call(d.hwnd, idtimerSave, 900, 0)
 	d.saveTimer = true
+}
+
+func langOptionTarget(index int) int {
+	if index == 4 {
+		return targetLangOpt4
+	}
+	return targetLangOpt0 + index
+}
+
+func langOptionIndex(target int) int {
+	if target == targetLangOpt4 {
+		return 4
+	}
+	if target >= targetLangOpt0 && target <= targetLangOpt3 {
+		return target - targetLangOpt0
+	}
+	return -1
 }
 
 func (d *joinDialog) selectLanguage(code string) {
@@ -4053,7 +4071,7 @@ func (d *joinDialog) handleMessage(msg, wparam, lparam uintptr) uintptr {
 			d.dismissIntro()
 			return 0
 		}
-		if d.langMenuOpen && tr != targetLanguage && (tr < targetLangOpt0 || tr > targetLangOpt3) {
+		if d.langMenuOpen && tr != targetLanguage && (tr != targetLangOpt4 && (tr < targetLangOpt0 || tr > targetLangOpt3)) {
 			d.langMenuOpen = false
 			d.pressBtn = -1
 			procInvalidateRect.Call(d.hwnd, 0, 0)
@@ -4131,9 +4149,9 @@ func (d *joinDialog) handleMessage(msg, wparam, lparam uintptr) uintptr {
 					openFileWithShell(creditsRepoURL)
 				case targetLanguage:
 					d.langMenuOpen = !d.langMenuOpen
-				case targetLangOpt0, targetLangOpt1, targetLangOpt2, targetLangOpt3:
+				case targetLangOpt0, targetLangOpt1, targetLangOpt2, targetLangOpt3, targetLangOpt4:
 					langs := joini18n.Supported()
-					idx := btn - targetLangOpt0
+					idx := langOptionIndex(btn)
 					if idx >= 0 && idx < len(langs) {
 						d.selectLanguage(langs[idx].Code)
 					}
@@ -5054,7 +5072,7 @@ func (d *joinDialog) drawLanguageMenu(g *gfx, fs *fontSet, l dialogLayout) {
 	for i := 0; i < len(langs) && i < len(l.langOptions); i++ {
 		it := langs[i]
 		r := l.langOptions[i]
-		target := targetLangOpt0 + i
+		target := langOptionTarget(i)
 		hover := d.hover[target]
 		selected := strings.EqualFold(d.lang, it.Code)
 		switch {
@@ -5138,6 +5156,11 @@ func (d *joinDialog) drawCountryFlag(g *gfx, code string, r rectF) {
 		g.fillRect(rectF{r.X, r.Y, r.W, h3 + 0.4}, 0xFFFFFFFF)
 		g.fillRect(rectF{r.X, r.Y + h3, r.W, h3 + 0.4}, 0xFF0039A6)
 		g.fillRect(rectF{r.X, r.Y + 2*h3, r.W, r.H - 2*h3}, 0xFFD52B1E)
+	case "pt": // 巴西国旗
+		g.fillRect(r, 0xFF009C3B)
+		cx, cy := r.X+r.W/2, r.Y+r.H/2
+		g.fillRound(rectF{cx - r.W*0.28, cy - r.H*0.28, r.W * 0.56, r.H * 0.56}, r.H*0.28, 0xFFFFDF00)
+		g.fillRound(rectF{cx - r.H*0.18, cy - r.H*0.18, r.H * 0.36, r.H * 0.36}, r.H*0.18, 0xFF002776)
 	default:
 		g.fillRect(r, colCardBorder)
 	}

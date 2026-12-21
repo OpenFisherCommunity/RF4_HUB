@@ -66,4 +66,16 @@ var guideTranslations = map[string]*guideText{
 		},
 		locked: guidePage{"Проверьте режим", "Сервер задан параметрами запуска. RF4 Hub автоматически выбирает «Локально» или LAN. Менять режим и адрес не нужно."},
 	},
+	"pt": {
+		name: "Guia rápido", skip: "Pular", back: "Voltar", next: "Avançar", done: "Concluir",
+		pages: [guideTotal]guidePage{
+			{"Escolha a conexão", "No modo solo, inicie o jogo pelo RF4 Hub. Para hospedar, ative a LAN em um ambiente limpo. Convidados colam o convite no Hub sem abrir um servidor."},
+			{"Confira o endereço do servidor", "No jogo local, mantenha 127.0.0.1. Para entrar com um amigo, informe o IP e a porta da LAN, por exemplo 192.168.1.20:443. Se o endereço estiver bloqueado, apenas confira."},
+			{"Use uma conta de jogador", "No jogo local, veja a seção gateway do config.yaml do servidor. Na LAN, peça ao anfitrião o login e a senha de jogador. A conta admin serve só para o painel."},
+			{"Localize o jogo", "Confira a pasta detectada. Se estiver vazia ou errada, clique em Procurar… e escolha rf4_x64.exe na instalação do RF4. O pacote do RF4 Hub não inclui o jogo."},
+			{"Entre e jogue", "Preencha endereço, conta, senha e pasta do jogo, depois clique no botão de iniciar no canto superior direito. Mantenha o RF4 Hub aberto durante a partida. Você pode minimizá-lo."},
+			{"Se a conexão falhar", "Abra o Diagnóstico para ver a causa. Para voltar aos servidores oficiais, saia do jogo e use Restaurar oficial. Este guia fica no canto inferior direito da tela de início."},
+		},
+		locked: guidePage{"Confira a conexão", "Os parâmetros de início já definem o servidor. O RF4 Hub escolhe Local ou LAN automaticamente. Não é preciso mudar o modo nem o endereço."},
+	},
 }

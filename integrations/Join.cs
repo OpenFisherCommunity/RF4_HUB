@@ -49,12 +49,25 @@ public sealed partial class Vault
         var start = new ProcessStartInfo(UnifiedEntry.LoginPath) { WorkingDirectory = bin, UseShellExecute = false };
         start.ArgumentList.Add("--server");
         start.ArgumentList.Add(JoinAddress);
-        start.ArgumentList.Add("--region");
-        start.ArgumentList.Add(w.Setup.Region);
+        ApplyJoinLanguage(start);
         LocalEnvironment(start, w);
         UnifiedEntry.Apply(start, w, root);
         if (State.Preferences.LocalResourcesOnly) start.Environment["RF4_HUB_LOCAL_ONLY"] = "1";
         return start;
+    }
+
+    internal string JoinLanguage()
+    {
+        var language = State.Preferences.Language;
+        if (string.IsNullOrEmpty(language))
+            language = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        return language is "zh" or "en" or "fr" or "ru" or "pt" ? language : "zh";
+    }
+
+    internal void ApplyJoinLanguage(ProcessStartInfo start)
+    {
+        start.ArgumentList.Add("--lang");
+        start.ArgumentList.Add(JoinLanguage());
     }
 
     private static void LocalEnvironment(ProcessStartInfo start, World w)

@@ -16,6 +16,8 @@ func TestResolvePrecedenceAndLocaleTags(t *testing.T) {
 		{"", "", "", "ru-RU", "ru"},
 		{"", "", "", "ja-JP", "zh"},
 		{"", "", "", "de-DE", "zh"},
+		{"", "", "", "pt-BR", "pt"},
+		{"pt-BR", "en", "ru", "zh", "pt"},
 	}
 	for _, tc := range cases {
 		if got := Resolve(tc.cli, tc.env, tc.saved, tc.system); got != tc.want {
@@ -81,7 +83,7 @@ func TestReconcileStartupLanguage(t *testing.T) {
 }
 
 func TestLanguageCycle(t *testing.T) {
-	want := []string{"en", "fr", "ru", "zh"}
+	want := []string{"en", "fr", "ru", "pt", "zh"}
 	got := "zh"
 	for _, wantCode := range want {
 		got = Next(got)
@@ -108,7 +110,7 @@ func TestCoreTranslationsHaveNoChineseForLatinAndCyrillicLanguages(t *testing.T)
 		"全部检查通过，可以直接启动游戏",
 		"RF4 诊断报告",
 	}
-	for _, lang := range []string{"en", "fr", "ru"} {
+	for _, lang := range []string{"en", "fr", "ru", "pt"} {
 		for _, key := range keys {
 			got := Text(lang, key)
 			if got == key || hasHan(got) {
@@ -120,11 +122,11 @@ func TestCoreTranslationsHaveNoChineseForLatinAndCyrillicLanguages(t *testing.T)
 
 func TestCatalogEntriesAreComplete(t *testing.T) {
 	for source, item := range catalog {
-		if item.En == "" || item.Fr == "" || item.Ru == "" {
+		if item.En == "" || item.Fr == "" || item.Ru == "" || item.Pt == "" {
 			t.Errorf("catalog entry %q is incomplete: %+v", source, item)
 			continue
 		}
-		for lang, value := range map[string]string{"en": item.En, "fr": item.Fr, "ru": item.Ru} {
+		for lang, value := range map[string]string{"en": item.En, "fr": item.Fr, "ru": item.Ru, "pt": item.Pt} {
 			if hasHan(value) {
 				t.Errorf("%s catalog value still contains Han characters: %q", lang, value)
 			}
@@ -134,11 +136,11 @@ func TestCatalogEntriesAreComplete(t *testing.T) {
 
 func TestRuleTranslationsAreComplete(t *testing.T) {
 	for i, rule := range textRules {
-		if rule.text.En == "" || rule.text.Fr == "" || rule.text.Ru == "" {
+		if rule.text.En == "" || rule.text.Fr == "" || rule.text.Ru == "" || rule.text.Pt == "" {
 			t.Errorf("rule %d is incomplete: %+v", i, rule.text)
 			continue
 		}
-		for lang, value := range map[string]string{"en": rule.text.En, "fr": rule.text.Fr, "ru": rule.text.Ru} {
+		for lang, value := range map[string]string{"en": rule.text.En, "fr": rule.text.Fr, "ru": rule.text.Ru, "pt": rule.text.Pt} {
 			if hasHan(value) {
 				t.Errorf("%s rule %d still contains Han characters: %q", lang, i, value)
 			}
@@ -161,7 +163,7 @@ func TestHubPackageErrorTranslations(t *testing.T) {
 		"找不到 config.yaml，请从 RF4 Hub 检查本地服务包",
 		"缺少静态配置库 server_data/static.sqlite3，请从 RF4 Hub 检查本地服务包",
 	}
-	for _, lang := range []string{"en", "fr", "ru"} {
+	for _, lang := range []string{"en", "fr", "ru", "pt"} {
 		for _, source := range sources {
 			got := Text(lang, source)
 			if got == source || hasHan(got) || strings.Contains(strings.ToLower(got), "join.exe") {
@@ -179,7 +181,7 @@ func TestOpenSourceNoticeUsesDiscordForNonChinese(t *testing.T) {
 	if !strings.Contains(zh, "QQ") || !strings.Contains(zh, "1128152596") || strings.Contains(zh, "discord.com") {
 		t.Fatalf("zh notice unexpected: %q", zh)
 	}
-	for _, lang := range []string{"en", "fr", "ru"} {
+	for _, lang := range []string{"en", "fr", "ru", "pt"} {
 		got := Text(lang, src)
 		if !strings.Contains(got, discordURL) || strings.Contains(got, "QQ") || strings.Contains(got, "1128152596") {
 			t.Fatalf("lang=%s notice should show Discord without QQ groups: %q", lang, got)

@@ -24,11 +24,11 @@
 
 ## 界面语言与游戏区域
 
-join 窗口支持简体中文、English、Français、Русский。启动时默认按 Windows 系统显示语言自动选择（未匹配到支持的语言时默认简体中文），仅在界面中手动切换语言时写入 `join.json` 的 `language` 字段。
+join 窗口支持简体中文、English、Français、Русский、Português (Brasil)。启动时默认按 Windows 系统显示语言自动选择（未匹配到支持的语言时默认简体中文），仅在界面中手动切换语言时写入 `join.json` 的 `language` 字段。
 
 启动时的语言优先级：
 
-1. `--lang <zh|en|fr|ru>`
+1. `--lang <zh|en|fr|ru|pt>`
 2. `RF4_JOIN_LANG`（兼容 `RF4_LANG`）
 3. `join.json` 中已保存的 `language`
 4. Windows 显示语言
@@ -36,18 +36,20 @@ join 窗口支持简体中文、English、Français、Русский。启动时
 
 支持账号语言偏好的网关会在启动游戏前恢复当前玩家的游戏地区。第一次升级后，在语言菜单里选一次，再启动游戏。再次切换也按此操作。手动指定的 `--region` / `RF4_JOIN_REGION` 优先，其次是本次菜单选择、显式语言参数和语言环境变量。这些明确选择会随启动同步给当前账号。Windows 自动识别、上次保存的窗口语言和后台登录检查都不会覆盖账号偏好。游戏实际可选语言取决于客户端。
 
+RF4 Hub 用 `--hub-session` 启动游戏，不显示 join 窗口。Hub 会把当前界面语言作为 `--lang` 传给登录组件；登录组件再把该语言提交给网关。选择 Português (Brasil) 时，账号游戏地区为 `EN`，客户端设置里才会列出该语言。
+
 使用旧网关或账号尚无偏好时，启动 `rf4_x64.exe` 的本地 `-region` 参数优先级如下：
 
 1. `--region` / `RF4_JOIN_REGION`
-2. 玩家选择的界面语言（`--lang`、`RF4_JOIN_LANG`/`RF4_LANG`、`join.json` 的 `language` 或界面语言菜单切换）：`zh→CN`、`en→EN`、`fr→FR`、`ru→RU`
+2. 玩家选择的界面语言（`--lang`、`RF4_JOIN_LANG`/`RF4_LANG`、`join.json` 的 `language` 或界面语言菜单切换）：`zh→CN`、`en→EN`、`fr→FR`、`ru→RU`、`pt→EN`
 3. 远程签名配置、`join.json` 的 `region` 或打包默认值
-4. 电脑 Windows 语言自动匹配（`CN`/`EN`/`RU`/`FR`/`DE`/`PL`/`KR`/`ES`/`PT`/`IT`，未匹配时默认 `CN`），且不会把自动识别结果固化进 `join.json`
+4. 电脑 Windows 语言自动匹配（`CN`/`EN`/`RU`/`FR`/`DE`/`PL`/`KR`/`ES`/`IT`，葡萄牙语匹配 `EN`，未匹配时默认 `CN`），且不会把自动识别结果固化进 `join.json`
 
 ## 相关源码
 
 | 职责 | 文件 |
 | --- | --- |
-| 四语言目录与回退 | `internal/joini18n` |
+| 界面语言目录与回退 | `internal/joini18n` |
 | 系统语言检测与持久化入口 | `cmd/join/i18n.go` |
 | 配置签名与证书校验 | `internal/joinconfig` |
 | 远程配置拉取与回退 | `cmd/join/runtime_config.go` |

@@ -250,7 +250,7 @@ internal sealed partial class HubForm : Form
     {
         var language = vault.State.Preferences.Language;
         if (string.IsNullOrEmpty(language)) language = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-        return language switch { "en" => en, "fr" => fr, "ru" => ru, _ => zh };
+        return language switch { "en" => en, "fr" => fr, "ru" => ru, "pt" => en, _ => zh };
     }
     private IReadOnlyList<string> FindGames()
     {

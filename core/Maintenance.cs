@@ -70,7 +70,7 @@ public sealed partial class Vault
         Require(Appearance.Current.Themes.Any(t => t.Id == prefs.Theme), "未知主题。");
         Require(Appearance.Current.Layouts.Any(t => t.Id == prefs.Layout), "未知布局。");
         Require(prefs.KeepBackups is 0 or 3 or 5 or 10, "未知备份保留策略。");
-        Require(prefs.Language is "" or "zh" or "en" or "fr" or "ru", "未知语言。");
+        Require(prefs.Language is "" or "zh" or "en" or "fr" or "ru" or "pt", "未知语言。");
         // Designs are inert JSON. The frontend owns the visual grammar; keep library writes bounded.
         var designs = prefs.LocalThemes ?? [];
         Require(designs.Length <= 64, "本地主题已达 64 个，请先删除不需要的主题。");

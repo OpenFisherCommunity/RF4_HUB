@@ -14,6 +14,7 @@ public sealed partial class Vault
         var saved = favoriteId == "" ? null : FavoriteVault.Read(FavoritePath).SingleOrDefault(x => x.Id == favoriteId && x.World == "")
             ?? throw new HubError("找不到这条收藏。");
         var start = saved == null ? UnifiedEntry.GuestCommand(invitation) : FavoriteCommand(saved);
+        ApplyJoinLanguage(start);
         var parts = invitation.Trim().Split('|');
         var server = saved?.Server ?? parts[0];
         var key = saved?.Key ?? parts.ElementAtOrDefault(1) ?? "";
@@ -40,7 +41,9 @@ public sealed partial class Vault
             Require(live.WorldId == target.World && live.Ready && live.Lan == target.Lan, "登录请求已失效，请重新启动游戏。");
             return Login(target.World, work, account:account, password:password, remember:remember);
         }
-        return LaunchPlayer(UnifiedEntry.GuestCommand(target.Server + "|" + target.Key), target, account, password, "", false, work);
+        var guest = UnifiedEntry.GuestCommand(target.Server + "|" + target.Key);
+        ApplyJoinLanguage(guest);
+        return LaunchPlayer(guest, target, account, password, "", false, work);
     }
 
     private LiveState LaunchPlayer(ProcessStartInfo start, PlayerTarget target, string account, string password,
