@@ -62,6 +62,21 @@ function receive({ data }) {
     if (job && data.id === job.id) progress(data.data)
     return
   }
+  if (data.type === 'dropModImported') {
+    reload().then(() => {
+      ui.mods = 'local'
+      ui.side = 'all'
+      go('mods')
+      const id = data.package?.id
+      if (id) modInfo(id)
+      toast(tr('已导入 MOD。选择「安装到当前游戏」即可启用。'))
+    }).catch(error => toast(error.message))
+    return
+  }
+  if (data.type === 'dropModFailed') {
+    toast(data.message || tr('MOD 导入失败。'))
+    return
+  }
   const call = pending.get(data.id)
   if (!call) return
   pending.delete(data.id)

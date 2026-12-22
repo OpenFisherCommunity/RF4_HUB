@@ -199,7 +199,8 @@ pages.mods = () => {
     'mods.notice': community
       ? '<p class="hint">' + (db.catalogTime ? tr('更新于 ') + time(db.catalogTime) : tr('随附社区名录')) +
         '　·　' + (latest() ? tr('安装到当前游戏') + ' · ' + esc(latest().name) : tr('新建环境并安装')) + '</p>'
-      : hint(latest() ? tr('安装到当前游戏') + ' · ' + latest().name : tr('新建环境并安装')),
+      : hint((latest() ? tr('安装到当前游戏') + ' · ' + latest().name : tr('新建环境并安装')) +
+        '　·　' + tr('也可以把 ZIP 直接拖到 Hub 窗口')),
     'mods.results': '<section id="modList">' + modRows() + '</section>',
   })
 }

@@ -22,7 +22,7 @@ internal sealed partial class HubForm : Form
     private bool openingDocument;
     private bool foregroundRequest;
     private TaskCompletionSource? sessionIdle;
-    private WebView2 CreateView() => new() { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor, AllowExternalDrop = false };
+    private WebView2 CreateView() => new() { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor, AllowExternalDrop = true };
     private readonly System.Windows.Forms.Timer pulse = new() { Interval = 3200 };
     private CancellationTokenSource? operation;
     private string? liveJson;
@@ -39,6 +39,9 @@ internal sealed partial class HubForm : Form
         session = NewSession();
         Mark("library");
         Text = "RF4 Hub";
+        AllowDrop = true;
+        DragEnter += OnModDragEnter;
+        DragDrop += OnModDragDrop;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = ColorTranslator.FromHtml(Appearance.Current.Theme(store.State.Preferences.Theme).Colors["base"]);
         StartPosition = FormStartPosition.CenterScreen;
@@ -125,6 +128,63 @@ internal sealed partial class HubForm : Form
             browserCache?.Dispose();
             vault.Dispose();
         };
+    }
+
+    private void OnModDragEnter(object? sender, DragEventArgs e)
+    {
+        if (e.Data is not { } data || !data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effect = DragDropEffects.None;
+            return;
+        }
+
+        var files = (string[]?)data.GetData(DataFormats.FileDrop);
+        e.Effect = files is { Length: 1 } && IsModDrop(files[0]!)
+            ? DragDropEffects.Copy
+            : DragDropEffects.None;
+    }
+
+    private async void OnModDragDrop(object? sender, DragEventArgs e)
+    {
+        if (e.Data is not { } data) return;
+        var files = (string[]?)data.GetData(DataFormats.FileDrop);
+        if (files is not { Length: 1 } || !IsModDrop(files[0]!)) return;
+        await ImportDroppedMod(files[0]!);
+    }
+
+    private static bool IsModDrop(string path) =>
+        File.Exists(path) && (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(Path.GetFileName(path), "mod.json", StringComparison.OrdinalIgnoreCase));
+
+    private async Task ImportDroppedMod(string path)
+    {
+        if (foregroundRequest || operation is not null)
+        {
+            MessageBox.Show(this, UiText("请先等待当前任务完成。", "Please wait for the current task to finish.",
+                "Attendez la fin de la tâche en cours.", "Дождитесь завершения текущей задачи.",
+                "Aguarde a conclusão da tarefa atual."), "RF4 Hub", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        operation = new CancellationTokenSource();
+        try
+        {
+            var token = operation.Token;
+            Action<ProgressUpdate> progress = p => Send(new { type = "dropModProgress", data = p });
+            var work = new Work(progress, token);
+            var package = await Task.Run(() => vault.ImportMod(path, work), token);
+            Send(new { type = "dropModImported", package });
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error) when (error is HubError or IOException or UnauthorizedAccessException)
+        {
+            Send(new { type = "dropModFailed", message = error.Message });
+        }
+        finally
+        {
+            operation.Dispose();
+            operation = null;
+        }
     }
     protected override async void OnShown(EventArgs e)
     {
