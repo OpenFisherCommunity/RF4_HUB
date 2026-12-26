@@ -112,6 +112,12 @@ test('main UI translations and runtime fallback', () => {
     const prefix = '找不到链接路径，请检查原游戏目录和资料库位置。文件：'
     assert.equal(nativeText(prefix + file), lang === 'zh' ? prefix + file : tr(prefix) + ' ' + file)
     assert.equal(nativeText('进入游戏' + file), '进入游戏' + file)
+    const seed = '存档初始化失败，已暂停启动。请查看服务端日志中的 seed.exe 错误。'
+    assert.equal(nativeText(seed), lang === 'zh' ? seed : translations[seed][lang])
+    const blocked = nativeText('Lake 依赖 core，请先导入并启用。')
+    if (lang !== 'zh') assert.doesNotMatch(blocked, /[一-龥]/)
+    const theme = nativeText('layout.home 需要一个对象')
+    if (lang !== 'zh') assert.doesNotMatch(theme, /[一-龥]/)
     assert.match('2' + tr(' 人在线。') + tr('停服会断开所有玩家。只想自己离开，请直接退出游戏。'),
       lang === 'zh' ? /^2 人在线。停服/ : /^2 [^.]+\. \S/)
   }
@@ -132,6 +138,8 @@ test('native messages preserve paths when i18n loads before the dictionary', () 
     const expected = lang === 'zh' ? message : [translations[prefix][lang], file, translations[suffix][lang]].join(' ')
     assert.equal(nativeText(message), expected)
     assert.equal(nativeText('进入游戏' + file), '进入游戏' + file)
+    const seed = '存档初始化失败，已暂停启动。请查看服务端日志中的 seed.exe 错误。'
+    assert.equal(nativeText(seed), lang === 'zh' ? seed : translations[seed][lang])
   }
 })
 

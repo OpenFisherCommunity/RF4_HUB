@@ -61,15 +61,34 @@ document.addEventListener('change', async event => {
 let nativeKeys
 function nativeText(value) {
   if (!value || language() === 'zh') return value
-  if (translations[value.trim()]) return tr(value)
+  const text = String(value)
+  if (translations[text.trim()]) return tr(text)
   nativeKeys ??= Object.keys(translations)
     .filter(key => translations[key].native)
     .sort((a, b) => b.length - a.length)
-  const prefix = nativeKeys.find(k => value.startsWith(k))
-  const suffix = nativeKeys.find(k => value.endsWith(k) && k.length + (prefix?.length || 0) <= value.length)
-  return (
+  const prefix = nativeKeys.find(k => text.startsWith(k))
+  const suffix = nativeKeys.find(k => text.endsWith(k) && k.length + (prefix?.length || 0) <= text.length)
+  let result =
     (prefix ? tr(prefix) + ' ' : '') +
-    value.slice(prefix?.length || 0, value.length - (suffix?.length || 0)) +
+    text.slice(prefix?.length || 0, text.length - (suffix?.length || 0)) +
     (suffix ? ' ' + tr(suffix) : '')
-  )
+  // Names and IDs can sit between two known fragments. Replace leftover native phrases only.
+  if (/[一-龥]/.test(result)) {
+    for (const key of nativeKeys) {
+      if (key.length < 4 || !result.includes(key)) continue
+      const mapped = translations[key][language()] ?? (language() === 'pt' ? translations[key].en : undefined)
+      if (mapped) result = result.split(key).join(mapped)
+    }
+    // Short labels stay intact in menus, but backend sentences still need the verb form.
+    if (result.includes(' 依赖 ') && translations['依赖']) {
+      const mapped = { en: ' depends on ', fr: ' dépend de ', ru: ' зависит от ', pt: ' depende de ' }[language()]
+      if (mapped) result = result.split(' 依赖 ').join(mapped)
+    }
+    for (const key of ['使用', '个组件']) {
+      if (!result.includes(key) || !translations[key]) continue
+      const mapped = translations[key][language()] ?? (language() === 'pt' ? translations[key].en : undefined)
+      if (mapped) result = result.split(key).join(mapped)
+    }
+  }
+  return result
 }

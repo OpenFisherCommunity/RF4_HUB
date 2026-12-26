@@ -212,7 +212,7 @@ actions.saveUpdateMirror = async () => {
     toast(tr('更新源已保存'))
     if (!db.preferences.localResourcesOnly) void checkHub(false)
   } catch (error) {
-    toast(error.message)
+    toast(nativeText(error.message))
   }
 }
 actions.autoInstall = async () => {

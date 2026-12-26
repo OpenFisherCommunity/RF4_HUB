@@ -128,7 +128,7 @@ function changeEdition(s, side, enabled, requested) {
 const gameRegionForLanguage = (lang = language()) =>
   ({ zh: 'CN', en: 'EN', fr: 'FR', ru: 'RU', pt: 'EN' })[lang] || 'CN'
 const gameRegionOptions = () => [
-  ['CN', '中文 · CN'],
+  ['CN', tr('中文 · CN')],
   ['RU', 'Русский · RU'],
   ['EN', 'English · EN'],
   ['US', 'English (US) · US'],
@@ -139,7 +139,7 @@ const gameRegionOptions = () => [
   ['ES', 'Español · ES'],
   ['IT', 'Italiano · IT'],
   ['KR', '한국어 · KR'],
-  ['JP', '日本語 · JP'],
+  ['JP', tr('日本語 · JP')],
   ['ID', 'Bahasa Indonesia · ID'],
 ]
 actions.retryRevision=side=>popup(tr('增强版本'),hint(tr('找不到匹配的增强版本，请重新选择。')),
@@ -1522,7 +1522,7 @@ function eventList(events) {
           .map(x =>
             panel(
               esc(tasks[x.task] || nativeText(x.task)),
-              '<span class="eventDetail">' + esc(x.detail) + '</span> <span class="eventDate">·　<time>' + time(x.when) + '</time></span>',
+              '<span class="eventDetail">' + esc(nativeText(x.detail)) + '</span> <span class="eventDate">·　<time>' + time(x.when) + '</time></span>',
               tag(
                 x.state === 'ok' ? tr('已完成') : x.state === 'cancelled' ? tr('已停止') : tr('未完成'),
                 x.state === 'ok' ? 'good' : 'warm'

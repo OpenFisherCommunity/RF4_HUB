@@ -228,7 +228,7 @@ function installMod(id, targetId) {
       { id: game.healthy ? target.id : game.id }, resume)
     actions.relocateTarget = () => actions.relink(game.id, resume)
     actions.repairTarget = () => actions.repairAsk(target.id, resume)
-    return popup(p.mod.name, note(esc(target.problem || tr('游戏文件检查未通过，请在资料库重新校验。')), 'warning'),
+    return popup(p.mod.name, note(esc(nativeText(target.problem) || tr('游戏文件检查未通过，请在资料库重新校验。')), 'warning'),
       cancel() + (game.healthy ? button(tr('修复文件'), 'repairTarget') :
         game.linked ? button(tr('重新定位'), 'relocateTarget') : '') +
       hot(tr('重新校验'), 'checkTarget', '', 'refresh'))

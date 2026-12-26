@@ -45,7 +45,7 @@ actions.importTheme = async kind => {
   if (!source) return
   if (kind === 'bundle' && source.bundle) return previewBundle(source.bundle, true)
   try { HubComposition.compile(source, model.appearance) }
-  catch (error) { return errorBox(Error(tr('无法导入主题') + ' · ' + error.message)) }
+  catch (error) { return errorBox(Error(tr('无法导入主题') + ' · ' + nativeText(error.message))) }
   const copy = db.preferences.localThemes?.some(t => t.id === source.id)
   if (copy) {
     source.id = newThemeId()
