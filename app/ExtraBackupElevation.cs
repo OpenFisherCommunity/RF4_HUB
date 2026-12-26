@@ -16,7 +16,8 @@ internal sealed partial class HubForm
             UiText("没有写入权限。是否仅为本次备份申请管理员权限？\n选择“是”后，请确认 Windows 授权提示。",
                 "No write access. Request administrator rights just for this backup? Windows will ask for confirmation.",
                 "Écriture refusée. Demander les droits administrateur pour cette sauvegarde uniquement ? Windows demandera confirmation.",
-                "Нет прав на запись. Запросить права администратора только для этой копии? Windows запросит подтверждение.") +
+                "Нет прав на запись. Запросить права администратора только для этой копии? Windows запросит подтверждение.",
+                "Sem permissão de escrita. Pedir direitos de administrador só para este backup? O Windows vai pedir confirmação.") +
             "\n\n" + root + "\n\n" + string.Join("\n", plan.Items) + "\n\n→ " + plan.Destination,
             "RF4 Hub", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes);
         if (!accepted) throw new HubError("已取消授权，附加项保留在原目录。");

@@ -273,12 +273,12 @@ function recentActivity() {
     '<div class="group activity">' +
     events
       .map(e => {
-        const detail = [world(e.worldId)?.name, e.detail].filter(Boolean).join(' · ')
+        const detail = [world(e.worldId)?.name, e.detail && nativeText(e.detail)].filter(Boolean).join(' · ')
         const state =
           e.state === 'ok' ? '' : tag(e.state === 'cancelled' ? tr('已停止') : tr('未完成'), 'warm')
         return (
           '<div><span class="glyph">' +
-          icon(e.task === 'backup' || nativeText(e.task).includes('备份') ? 'saves' : 'history') +
+          icon(e.task === 'backup' || String(e.task).includes('备份') ? 'saves' : 'history') +
           '</span><strong>' +
           esc(tasks[e.task] || nativeText(e.task)) +
           '</strong>' +
@@ -341,7 +341,7 @@ function currentEnvironment(w, game) {
     (current && !fault ? homeServices
       .map(([name,label]) => label + ' · ' + (live.active?.includes(name) ? tr('运行中') : tr('待确认'))).join('　') + '<br>' : '') +
     (fault
-      ? esc(w.problem || tr('游戏文件校验未通过，请先检查资料库中的文件。'))
+      ? esc(nativeText(w.problem) || tr('游戏文件校验未通过，请先检查资料库中的文件。'))
       : retained
         ? tr('原进度已保留。请创建本地副本，再从 Hub 启动。')
         : missingLogin ? tr('缺少登录组件。请核对安装包，原档已保留。')
