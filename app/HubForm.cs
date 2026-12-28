@@ -235,7 +235,11 @@ internal sealed partial class HubForm : Form
                 return;
             }
 #endif
-            MessageBox.Show(this, "无法初始化桌面窗口，请检查 Microsoft Edge WebView2 运行时。\n" + ex.Message,
+            MessageBox.Show(this, UiText("无法初始化桌面窗口，请检查 Microsoft Edge WebView2 运行时。",
+                "Could not start the desktop window. Check the Microsoft Edge WebView2 runtime.",
+                "Impossible d’ouvrir la fenêtre. Vérifiez le runtime Microsoft Edge WebView2.",
+                "Не удалось открыть окно. Проверьте среду Microsoft Edge WebView2.",
+                "Não foi possível abrir a janela. Confira o runtime do Microsoft Edge WebView2.") + "\n" + ex.Message,
                 "RF4 Hub", MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }

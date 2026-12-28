@@ -79,11 +79,21 @@ internal static class Program
     }
 
     private static bool Interactive => !CheckStartup && Environment.GetEnvironmentVariable("RF4HUB_UI_CHECK") != "1";
+    internal static string UiLanguage(string zh, string en, string fr, string ru, string pt)
+    {
+        var language = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        return language switch { "en" => en, "fr" => fr, "ru" => ru, "pt" => pt, _ => zh };
+    }
     private static string? ChooseLibrary(string reason)
     {
         using var dialog = new FolderBrowserDialog
         {
-            Description = reason + "  选择现有资料库，或选择一个位置新建 RF4 Hub Library。",
+            Description = reason + "  " + UiLanguage(
+                "选择现有资料库，或选择一个位置新建 RF4 Hub Library。",
+                "Select an existing library, or choose a location for a new RF4 Hub Library.",
+                "Choisissez une bibliothèque existante, ou un emplacement pour une nouvelle RF4 Hub Library.",
+                "Выберите существующую библиотеку или место для новой RF4 Hub Library.",
+                "Escolha uma biblioteca existente ou um local para uma nova RF4 Hub Library."),
             UseDescriptionForTitle = true
         };
         if (dialog.ShowDialog() != DialogResult.OK)
@@ -134,14 +144,22 @@ internal static class Program
             if (!File.Exists(Path.Combine(selected, ".hub")))
             {
                 if (!Interactive) throw new HubError("原资料库不可用。");
-                selected = ChooseLibrary("原资料库不可用，请重新定位。");
+                selected = ChooseLibrary(UiLanguage("原资料库不可用，请重新定位。",
+                    "The original library is unavailable. Locate it again.",
+                    "La bibliothèque d’origine est indisponible. Indiquez son nouvel emplacement.",
+                    "Исходная библиотека недоступна. Укажите её новое расположение.",
+                    "A biblioteca original está indisponível. Localize-a de novo."));
                 remember = true;
             }
         }
         else if (readOnly)
         {
             if (!Interactive) throw new HubError("程序目录不可写。");
-            selected = ChooseLibrary("程序目录不可写。");
+            selected = ChooseLibrary(UiLanguage("程序目录不可写。",
+                "The app folder is read-only.",
+                "Le dossier de l’application est en lecture seule.",
+                "Папка приложения только для чтения.",
+                "A pasta do aplicativo é somente leitura."));
             remember = true;
         }
         while (selected != null)
@@ -201,7 +219,11 @@ internal static class Program
             {
                 if (PortableUpdate.Active(AppContext.BaseDirectory))
                 {
-                    MessageBox.Show("RF4 Hub 正在更新。 / Update in progress.", "RF4 Hub");
+                    MessageBox.Show(UiLanguage("RF4 Hub 正在更新。",
+                        "RF4 Hub is updating.",
+                        "RF4 Hub est en cours de mise à jour.",
+                        "RF4 Hub обновляется.",
+                        "O RF4 Hub está sendo atualizado."), "RF4 Hub");
                     return;
                 }
                 if (HubPackage.Interrupted(AppContext.BaseDirectory) is {} interrupted)
@@ -224,7 +246,11 @@ internal static class Program
             Environment.ExitCode = 2;
             if (CheckStartup || Environment.GetEnvironmentVariable("RF4HUB_UI_CHECK") == "1")
                 return;
-            MessageBox.Show("无法打开 RF4 Hub。\n" + ex.Message, "RF4 Hub", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(UiLanguage("无法打开 RF4 Hub。",
+                "Could not open RF4 Hub.",
+                "Impossible d’ouvrir RF4 Hub.",
+                "Не удалось открыть RF4 Hub.",
+                "Não foi possível abrir o RF4 Hub.") + "\n" + ex.Message, "RF4 Hub", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }

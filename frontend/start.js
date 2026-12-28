@@ -31,7 +31,7 @@ async function openLibrary() {
       void checkHub(false)
     }
   } catch (e) {
-    main.innerHTML = empty(tr('无法打开资料库'), e.message, hot(tr('重试'), 'openLibrary', '', 'refresh'))
+    main.innerHTML = empty(tr('无法打开资料库'), nativeText(e.message), hot(tr('重试'), 'openLibrary', '', 'refresh'))
   }
 }
 actions.openLibrary = openLibrary

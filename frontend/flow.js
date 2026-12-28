@@ -113,7 +113,7 @@ dlg.addEventListener('change', async ({ target }) => {
     await (key.startsWith('free:') ? actions.useFree(key.slice(5)) : key.startsWith('local:') ? actions.useDesign(key.slice(6)) : actions.palette(key))
     restoreList(pos)
   } catch (error) {
-    toast(error.message)
+    toast(nativeText(error.message))
   } finally {
     target.disabled = false
     target.value = selectedDesign() ? (selectedDesign().free ? 'free:' : 'local:') + selectedDesign().source.id : palette().id

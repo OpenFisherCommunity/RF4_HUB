@@ -71,7 +71,7 @@ function previewBundle(files, importing = false) {
     design = (!importing && [...freeCatalog().values()].find(d => d.files === files)) ||
       FreeTheme.compile(files, model.appearance)
   } catch (e) {
-    return errorBox(Error(tr('无法导入主题') + ' · ' + e.message))
+    return errorBox(Error(tr('无法导入主题') + ' · ' + nativeText(e.message)))
   }
   const collection = themeCollection()
   const order = importing ? [] : ui.tab === 'free-library' ? visibleThemes(collection) : collection.groups.all

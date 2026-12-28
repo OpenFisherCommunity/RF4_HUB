@@ -103,7 +103,11 @@ internal static class PortableUpdate
             }
             catch (Exception) when (stage.Pending)
             {
-                MessageBox.Show("RF4 Hub · 更新还原未完成。请保留以下目录中的备份 / Keep the backup at:\n"+stage.Folder,
+                MessageBox.Show(Program.UiLanguage("RF4 Hub · 更新还原未完成。请保留以下目录中的备份：",
+                    "RF4 Hub could not finish restoring the update. Keep the backup at:",
+                    "RF4 Hub n’a pas pu terminer la restauration. Conservez la sauvegarde dans :",
+                    "RF4 Hub не удалось завершить откат обновления. Сохраните резервную копию в:",
+                    "O RF4 Hub não concluiu a restauração da atualização. Mantenha o backup em:") + "\n"+stage.Folder,
                     "RF4 Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
                 return 3;
             }
